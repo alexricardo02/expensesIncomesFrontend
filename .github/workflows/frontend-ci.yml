@@ -72,6 +72,9 @@ jobs:
       - name: Code Linter
         run: npm run lint
 
+      - name: Unit Tests
+        run: npm test
+
       - name: Build Project
         # Builds the Next.js frontend only if all previous security and privacy checks pass
         run: npm run build
