@@ -5,8 +5,8 @@ import { Pencil, Trash2, X, Save, Tag, Globe, AlertTriangle, Eraser, DollarSign,
 import { formatCurrency } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
-import Cookies from "js-cookie";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { apiFetch } from "@/lib/apiFetch";
 
 
 interface Category {
@@ -40,11 +40,8 @@ export default function TransactionTable({
 
   useEffect(() => {
     const fetchCategories = async () => {
-      const token = Cookies.get("auth_token");
-      if (!token) return;
-
       try {
-        const response = await fetch("/api/categories", { credentials: "include" });
+        const response = await apiFetch("/api/categories", { credentials: "include" });
 
         if (response.ok) {
           const data = await response.json();
@@ -99,17 +96,8 @@ export default function TransactionTable({
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const token = Cookies.get("auth_token");
-    if (!token) {
-      alert(t("common.expiredSession"));
-      return;
-    }
-
-    const profileStr = Cookies.get("user_profile");
-    let userProfile = null;
-    try { userProfile = profileStr ? JSON.parse(profileStr) : null; } catch {}
-    const realUserId = userProfile?.userId ?? 1;
-
+    // WHY: auth_token is HttpOnly, so it cannot be checked here. The BFF proxy adds
+    // it to the request, and apiFetch refreshes the session if it has expired.
     const formData = new FormData(e.currentTarget);
     const kind = selectedTransaction.kind;
 
@@ -124,34 +112,31 @@ export default function TransactionTable({
       date: formData.get("date"),
       description: formData.get("description"),
       categoryId: parseInt(formData.get("categoryId") as string, 10),
-      userId: realUserId,
       paymentMethod: formData.get("paymentMethod"),
     };
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/api";
-
       const endpoint = kind === "income" ? `/api/incomes/${realId}` : `/api/expenses/${realId}`;
 
-      const response = await fetch(endpoint, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transactionData) });
+      const response = await apiFetch(endpoint, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transactionData) });
 
       if (response.ok) {
         toast.success(t("transactions.table.updateSuccess"));
 
-        const updatedTxResponse = await response.json();
+        // WHY: Build the row from the server's answer, the same way edit-transactions/page.tsx
+        // maps rows. Only the server knows the new amountPrimaryCurrency, which the table shows.
+        const updated = await response.json();
         setTransactions(prev => prev.map(t => {
-          if (t.displayId === selectedTransaction.displayId) {
-            return {
-              ...t,
-              amount: transactionData.amount,
-              currency: transactionData.currency,
-              date: transactionData.date,
-              description: transactionData.description,
-              paymentMethod: transactionData.paymentMethod,
-              typeName: currentCategories.find(c => c.categoryId === transactionData.categoryId)?.name || t.typeName
-            };
-          }
-          return t;
+          if (t.displayId !== selectedTransaction.displayId) return t;
+          const categoryName = updated.categoryName || t.typeName || "Uncategorized";
+          return {
+            ...t,
+            ...updated,
+            kind: t.kind,
+            displayId: t.displayId,
+            typeName: categoryName,
+            type: categoryName,
+          };
         }));
 
         closeModal();
@@ -175,7 +160,7 @@ export default function TransactionTable({
       const endpoint = selectedTransaction.kind === "income"
         ? `/api/incomes/${realId}`
         : `/api/expenses/${realId}`;
-      const response = await fetch(endpoint, {
+      const response = await apiFetch(endpoint, {
         method: "DELETE",
         credentials: "include",
       });

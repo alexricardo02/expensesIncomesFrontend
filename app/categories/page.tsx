@@ -5,6 +5,7 @@ import { Trash2, ArrowLeft, Tag, PlusCircle, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import toast, { Toaster } from "react-hot-toast";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { apiFetch } from "@/lib/apiFetch";
 
 
 interface Category {
@@ -24,7 +25,7 @@ export default function CategoriesPage() {
 
   const fetchCategories = useCallback(async () => {
     try {
-      const res = await fetch(API_URL, {
+      const res = await apiFetch(API_URL, {
         credentials: "include",
       });
       if (res.ok) {
@@ -58,7 +59,7 @@ export default function CategoriesPage() {
 
     const toastId = toast.loading("Creating category...");
     try {
-      const res = await fetch(API_URL, {
+      const res = await apiFetch(API_URL, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -84,7 +85,7 @@ export default function CategoriesPage() {
     const toastId = toast.loading(t("categories.deleteLoading"));
 
     try {
-      const res = await fetch(`${API_URL}/${id}`, {
+      const res = await apiFetch(`${API_URL}/${id}`, {
         method: "DELETE",
         credentials: "include",
       });

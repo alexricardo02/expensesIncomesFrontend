@@ -4,9 +4,9 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, DollarSign, Calendar, Tag, FileText, Globe, ChevronDown, CreditCard } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
-import Cookies from "js-cookie";
-import { v4 as uuidv4 } from "uuid";
+import { createIdempotencyKeys } from "@/lib/idempotency";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { apiFetch } from "@/lib/apiFetch";
 
 
 interface Category {
@@ -20,14 +20,14 @@ export default function NewTransactionPage() {
   const [type, setType] = useState<"income" | "expense">("expense");
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
-  const idempotencyKeyRef = React.useRef(uuidv4());
+  const [idempotencyKeys] = useState(() => createIdempotencyKeys());
   const { t } = useLanguage();
 
   useEffect(() => {
     const fetchCategories = async () => {
 
       try {
-        const res = await fetch("/api/categories", {
+        const res = await apiFetch("/api/categories", {
           credentials: "include",
           headers: { "Content-Type": "application/json" }
         });
@@ -69,11 +69,6 @@ export default function NewTransactionPage() {
 
     const loadingToast = toast.loading(t("common.loading"));
 
-    const token = Cookies.get("auth_token");
-    const profileStr = Cookies.get("user_profile");
-    const userProfile = profileStr ? JSON.parse(profileStr) : null;
-    // WHY: Fall back to user ID 1 when the profile cookie is unavailable.
-    const realUserId = userProfile?.userId || 1;
     const selectedCategory = dynamicCategories.find(c => c.categoryId.toString() === formData.categoryId);
 
     const transactionData: any = {
@@ -81,7 +76,6 @@ export default function NewTransactionPage() {
       currency: formData.currency,
       date: formData.date,
       description: formData.description,
-      userId: realUserId,
       categoryId: parseInt(formData.categoryId, 10),
       paymentMethod: formData.paymentMethod
     };
@@ -89,17 +83,18 @@ export default function NewTransactionPage() {
     try {
       const endpoint = type === "income" ? "/api/incomes" : "/api/expenses";
 
-      const res = await fetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method: "POST",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeys.keyFor(endpoint, transactionData),
         },
         body: JSON.stringify(transactionData),
       });
 
       if (res.ok) {
-        idempotencyKeyRef.current = uuidv4();
+        idempotencyKeys.succeeded();
         toast.success(t("transactions.table.updateSuccess"), { id: loadingToast });
         setTimeout(() => {
           router.refresh();

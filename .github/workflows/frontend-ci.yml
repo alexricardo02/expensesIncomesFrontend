@@ -22,6 +22,9 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          # WHY: Gitleaks scans the commit range of a push or PR, so it needs the full history.
+          fetch-depth: 0
 
       - name: Secret Scan (Gitleaks)
         uses: gitleaks/gitleaks-action@v2
@@ -31,7 +34,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20' # Change to '20' if you are using Node 20
+          node-version: '24'
           cache: 'npm'
 
       - name: Install Dependencies (Safe Mode)
@@ -71,6 +74,9 @@ jobs:
 
       - name: Code Linter
         run: npm run lint
+
+      - name: Unit Tests
+        run: npm test
 
       - name: Build Project
         # Builds the Next.js frontend only if all previous security and privacy checks pass

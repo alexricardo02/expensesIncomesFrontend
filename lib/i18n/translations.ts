@@ -2,6 +2,14 @@ export type Locale = "en" | "es" | "de";
 
 export const translations = {
   en: {
+    unavailable: {
+      title: "The server is starting",
+      description:
+        "The server was asleep and is waking up. This usually takes under a minute. You are still signed in, and this page will reload by itself.",
+      checking: "Checking again...",
+      gaveUp: "The server is taking longer than usual.",
+      retry: "Try again",
+    },
     common: {
       backToDashboard: "Back to Dashboard",
       backToLogin: "Back to Login",
@@ -358,6 +366,14 @@ export const translations = {
     },
   },
   es: {
+    unavailable: {
+      title: "El servidor se está iniciando",
+      description:
+        "El servidor estaba en reposo y se está despertando. Suele tardar menos de un minuto. Tu sesión sigue activa y esta página se recargará sola.",
+      checking: "Comprobando de nuevo...",
+      gaveUp: "El servidor está tardando más de lo habitual.",
+      retry: "Reintentar",
+    },
     common: {
       backToDashboard: "Volver al panel",
       backToLogin: "Volver a iniciar sesión",
@@ -720,6 +736,14 @@ export const translations = {
     },
   },
   de: {
+    unavailable: {
+      title: "Der Server startet",
+      description:
+        "Der Server war im Ruhezustand und fährt gerade hoch. Das dauert meist unter einer Minute. Du bist weiterhin angemeldet, und diese Seite lädt sich von selbst neu.",
+      checking: "Prüfe erneut...",
+      gaveUp: "Der Server braucht länger als gewöhnlich.",
+      retry: "Erneut versuchen",
+    },
     common: {
       backToDashboard: "Zurück zum Dashboard",
       backToLogin: "Zurück zum Login",

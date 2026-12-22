@@ -7,6 +7,7 @@ import toast, { Toaster } from "react-hot-toast";
 import Cookies from "js-cookie";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { apiFetch } from "@/lib/apiFetch";
 
 const CURRENCIES = [
   { code: "USD", label: "US Dollar" },
@@ -37,7 +38,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const res = await fetch(`/api/settings`, {
+        const res = await apiFetch(`/api/settings`, {
           credentials: "include",
         });
         if (res.ok) {
@@ -57,13 +58,12 @@ export default function SettingsPage() {
   const handleSave = async () => {
     if (selected === currentCurrency) return;
     setSaving(true);
-    const token = Cookies.get("auth_token");
     const toastId = toast.loading("Updating primary currency...");
 
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
-      const res = await fetch(`/api/settings/currency`, {
+      const res = await apiFetch(`/api/settings/currency`, {
         method: "PUT",
         credentials: "include",
         headers: {
@@ -104,7 +104,7 @@ export default function SettingsPage() {
     setDeleting(true);
     const toastId = toast.loading("Deleting account...");
     try {
-      const res = await fetch("/api/users/me", {
+      const res = await apiFetch("/api/users/me", {
         method: "DELETE",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -204,11 +204,9 @@ export default function SettingsPage() {
                 {LANGUAGES.map((l) => (
                   <button
                     key={l.code}
-                    onClick={() => {
-                      setLocale(l.code);
-                      Cookies.set("locale", l.code, { path: "/" });
-                      router.refresh();
-                    }}
+                    // WHY: setLocale already stores the 365-day cookie and refreshes the page.
+                    // Setting the cookie again here without expires made it a session cookie.
+                    onClick={() => setLocale(l.code)}
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${locale === l.code
                       ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500"
                       : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700/50"

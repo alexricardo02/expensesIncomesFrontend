@@ -1,21 +1,11 @@
 "use client";
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 import { Locale, getTranslation } from "./translations";
 
 const SUPPORTED: Locale[] = ["en", "es", "de"];
 const COOKIE_NAME = "locale";
-
-function detectLocale(): Locale {
-  if (typeof navigator === "undefined") return "en";
-  const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
-  for (const l of langs) {
-    const code = l.slice(0, 2).toLowerCase();
-    if (SUPPORTED.includes(code as Locale)) return code as Locale;
-  }
-  return "en";
-}
 
 interface LanguageContextValue {
   locale: Locale;
@@ -32,8 +22,10 @@ export function LanguageProvider({ children, initialLocale }: { children: React.
     if (initialLocale) return initialLocale;
     if (typeof window === "undefined") return "en";
 
+    // WHY: Without a saved choice the app is in English. The language only
+    // changes from Settings, never from the browser language.
     const saved = Cookies.get(COOKIE_NAME) as Locale | undefined;
-    return saved && SUPPORTED.includes(saved) ? saved : detectLocale();
+    return saved && SUPPORTED.includes(saved) ? saved : "en";
   });
 
   if (initialLocale && initialLocale !== prevInitialLocale && SUPPORTED.includes(initialLocale)) {
@@ -52,6 +44,24 @@ export function LanguageProvider({ children, initialLocale }: { children: React.
     const translated = getTranslation(path, locale, params);
     return typeof translated === "string" ? translated : String(translated);
   }, [locale]);
+
+  return (
+    <LanguageContext.Provider value={{ locale, setLocale, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+/**
+ * Pins its subtree to one language, whatever the locale cookie says, and never
+ * writes the cookie. Used by the auth pages, which are always in English.
+ */
+export function FixedLanguageProvider({ locale, children }: { locale: Locale; children: React.ReactNode }) {
+  const t = useCallback((path: string, params?: Record<string, string | number>): string => {
+    const translated = getTranslation(path, locale, params);
+    return typeof translated === "string" ? translated : String(translated);
+  }, [locale]);
+  const setLocale = useCallback(() => {}, []);
 
   return (
     <LanguageContext.Provider value={{ locale, setLocale, t }}>

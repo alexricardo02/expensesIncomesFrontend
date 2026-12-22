@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Upload, CheckCircle2, AlertTriangle, AlertCircle } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { apiFetch } from "@/lib/apiFetch";
 
 type Row = Record<string, string>;
 type KindMode = "signed" | "separate";
@@ -178,7 +179,7 @@ export default function ImportPage() {
     setSubmitting(true);
     const toastId = toast.loading(`${t("import.importing")} ${payload.length} ${t("import.imported")}`);
     try {
-      const res = await fetch("/api/imports/transactions", {
+      const res = await apiFetch("/api/imports/transactions", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
