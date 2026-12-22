@@ -13,6 +13,9 @@ function isTokenExpired(token: string): boolean {
   }
 }
 
+const REFRESH_TIMEOUT_MS = 8000;
+const SESSION_COOKIES = ['auth_token', 'refresh_token'] as const;
+
 function applyToRequest(request: NextRequest, setCookies: string[]) {
   for (const setCookie of setCookies) {
     const pair = setCookie.split(';', 1)[0];
@@ -40,38 +43,70 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
   
-  if (refreshToken) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/users/refresh`, {
-        method: "POST",
-        headers: { Cookie: `refresh_token=${refreshToken}` },
-        signal: controller.signal,
-      });
-      clearTimeout(timeout);
-
-      if (res.ok) {
-        const setCookies = res.headers.getSetCookie();
-        // WHY: Server components read the request cookies, not the response ones.
-        // Without this, the page rendered by this same request still sees the old token.
-        applyToRequest(request, setCookies);
-        const response = isAuthPage
-          ? NextResponse.redirect(new URL('/', request.url))
-          : NextResponse.next({ request: { headers: request.headers } });
-        setCookies.forEach((c) => response.headers.append('Set-Cookie', c));
-        return response;
-      }
-    } catch (error) {
-      console.error("Error al refrescar el token:", error);
-    }
+  if (!refreshToken) {
+    // No session at all.
+    if (!isAuthPage) return NextResponse.redirect(new URL('/login', request.url));
+    return NextResponse.next();
   }
 
-  // Si no hay refresh token, o el refresh falló, expulsar
-  if (!isAuthPage) return NextResponse.redirect(new URL('/login', request.url));
-  return NextResponse.next();
+  let res: Response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS);
+  try {
+    res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/users/refresh`, {
+      method: "POST",
+      headers: { Cookie: `refresh_token=${refreshToken}` },
+      signal: controller.signal,
+    });
+  } catch (error) {
+    // WHY: A timeout or network error means the backend is asleep or down (a Render
+    // cold start takes 30-60 s), not that the session is invalid. Keep the cookies.
+    console.error("Token refresh failed, backend unreachable:", error);
+    return unavailable(request, isAuthPage);
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (res.ok) {
+    const setCookies = res.headers.getSetCookie();
+    // WHY: Server components read the request cookies, not the response ones.
+    // Without this, the page rendered by this same request still sees the old token.
+    applyToRequest(request, setCookies);
+    const response = isAuthPage
+      ? NextResponse.redirect(new URL('/', request.url))
+      : NextResponse.next({ request: { headers: request.headers } });
+    setCookies.forEach((c) => response.headers.append('Set-Cookie', c));
+    return response;
+  }
+
+  if (res.status === 401 || res.status === 403) {
+    // Only an explicit rejection of the refresh token ends the session.
+    const response = isAuthPage ? NextResponse.next() : NextResponse.redirect(new URL('/login', request.url));
+    for (const name of SESSION_COOKIES) {
+      // Same attributes the backend uses, so the browser deletes the right cookie.
+      response.cookies.set(name, '', {
+        path: '/',
+        maxAge: 0,
+        expires: new Date(0),
+        httpOnly: true,
+        secure: true,
+        sameSite: 'none',
+      });
+    }
+    return response;
+  }
+
+  // 429, 5xx or anything unexpected: the backend cannot answer right now.
+  return unavailable(request, isAuthPage);
+}
+
+function unavailable(request: NextRequest, isAuthPage: boolean) {
+  if (isAuthPage) return NextResponse.next();
+  // WHY: Rewrite instead of redirect so the address bar keeps the original URL,
+  // which /unavailable reloads once the backend is up.
+  return NextResponse.rewrite(new URL('/unavailable', request.url));
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|login|register|forgot-password|reset-password|impressum|datenschutzerklarung).*)'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|login|register|forgot-password|reset-password|impressum|datenschutzerklarung|unavailable).*)'],
 };

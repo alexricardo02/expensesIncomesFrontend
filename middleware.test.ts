@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware } from "./middleware";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { config, middleware } from "./middleware";
 
 const BACKEND = "http://backend.test/api";
 
@@ -86,13 +87,24 @@ describe("middleware session refresh", () => {
     expect(response.headers.getSetCookie()).toEqual([]);
   });
 
-  it("redirects to /login when the backend rejects the refresh token", async () => {
-    fetchMock.mockResolvedValueOnce(refreshResponse(401));
+  it.each([401, 403])("ends the session when the refresh endpoint answers %i", async (status) => {
+    fetchMock.mockResolvedValueOnce(refreshResponse(status));
 
     const response = await middleware(pageRequest({ auth_token: jwt(-60), refresh_token: "revoked" }));
 
     expect(response.status).toBe(307);
     expect(new URL(response.headers.get("location")!).pathname).toBe("/login");
+    const cleared = response.headers.getSetCookie();
+    for (const name of ["auth_token", "refresh_token"]) {
+      const header = cleared.find((c) => c.startsWith(`${name}=;`));
+      expect(header, `${name} is cleared`).toBeDefined();
+      expect(header).toMatch(/Path=\//);
+      expect(header).toMatch(/Max-Age=0/);
+      expect(header).toMatch(/HttpOnly/);
+      expect(header).toMatch(/Secure/);
+      expect(header).toMatch(/SameSite=none/i);
+      expect(header).not.toMatch(/Domain=/i);
+    }
   });
 
   it("redirects to /login when there is no session at all", async () => {
@@ -100,5 +112,61 @@ describe("middleware session refresh", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(new URL(response.headers.get("location")!).pathname).toBe("/login");
+  });
+});
+
+describe("middleware when the backend is unreachable", () => {
+  const session = { auth_token: jwt(-60), refresh_token: "still-valid" };
+
+  function expectUnavailableRewrite(response: Response) {
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe("http://app.test/unavailable");
+    // The session must survive: no cookie is touched.
+    expect(response.headers.getSetCookie()).toEqual([]);
+  }
+
+  it.each([429, 500, 502, 503])("keeps the session and rewrites to /unavailable on %i", async (status) => {
+    fetchMock.mockResolvedValueOnce(refreshResponse(status));
+
+    const response = await middleware(pageRequest(session, "/statistics"));
+
+    expectUnavailableRewrite(response);
+  });
+
+  it("keeps the session and rewrites to /unavailable on a network error", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+
+    expectUnavailableRewrite(await middleware(pageRequest(session)));
+  });
+
+  it("gives up on a slow refresh and rewrites to /unavailable", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementationOnce(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal!.addEventListener("abort", () =>
+              reject(new DOMException("The operation was aborted.", "AbortError")),
+            );
+          }),
+      );
+
+      const pending = middleware(pageRequest(session));
+      await vi.advanceTimersByTimeAsync(30_000);
+
+      expectUnavailableRewrite(await pending);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("middleware matcher", () => {
+  it.each(["/", "/statistics", "/edit-transactions"])("runs on %s", (url) => {
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
+  });
+
+  it.each(["/unavailable", "/api/backend-status", "/login"])("does not run on %s", (url) => {
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
   });
 });
