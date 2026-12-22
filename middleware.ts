@@ -13,6 +13,23 @@ function isTokenExpired(token: string): boolean {
   }
 }
 
+function applyToRequest(request: NextRequest, setCookies: string[]) {
+  for (const setCookie of setCookies) {
+    const pair = setCookie.split(';', 1)[0];
+    const eq = pair.indexOf('=');
+    if (eq <= 0) continue;
+    const name = pair.slice(0, eq).trim();
+    const raw = pair.slice(eq + 1).trim();
+    let value = raw;
+    try {
+      value = decodeURIComponent(raw);
+    } catch {
+      // Keep the raw value if it is not valid percent-encoding.
+    }
+    request.cookies.set(name, value);
+  }
+}
+
 export async function middleware(request: NextRequest) {
   const authToken = request.cookies.get('auth_token')?.value;
   const refreshToken = request.cookies.get('refresh_token')?.value;
@@ -35,9 +52,14 @@ export async function middleware(request: NextRequest) {
       clearTimeout(timeout);
 
       if (res.ok) {
-        const response = isAuthPage ? NextResponse.redirect(new URL('/', request.url)) : NextResponse.next();
-        const setCookies = (res.headers as any).getSetCookie?.() ?? [];
-        setCookies.forEach((c: string) => response.headers.append('Set-Cookie', c));
+        const setCookies = res.headers.getSetCookie();
+        // WHY: Server components read the request cookies, not the response ones.
+        // Without this, the page rendered by this same request still sees the old token.
+        applyToRequest(request, setCookies);
+        const response = isAuthPage
+          ? NextResponse.redirect(new URL('/', request.url))
+          : NextResponse.next({ request: { headers: request.headers } });
+        setCookies.forEach((c) => response.headers.append('Set-Cookie', c));
         return response;
       }
     } catch (error) {
