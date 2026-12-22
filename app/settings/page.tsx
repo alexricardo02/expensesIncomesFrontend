@@ -204,11 +204,9 @@ export default function SettingsPage() {
                 {LANGUAGES.map((l) => (
                   <button
                     key={l.code}
-                    onClick={() => {
-                      setLocale(l.code);
-                      Cookies.set("locale", l.code, { path: "/" });
-                      router.refresh();
-                    }}
+                    // WHY: setLocale already stores the 365-day cookie and refreshes the page.
+                    // Setting the cookie again here without expires made it a session cookie.
+                    onClick={() => setLocale(l.code)}
                     className={`flex items-center justify-center gap-2 px-4 py-3 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${locale === l.code
                       ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500"
                       : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700/50"
