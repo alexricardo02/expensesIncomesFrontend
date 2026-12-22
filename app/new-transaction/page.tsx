@@ -4,7 +4,6 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, DollarSign, Calendar, Tag, FileText, Globe, ChevronDown, CreditCard } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
-import Cookies from "js-cookie";
 import { v4 as uuidv4 } from "uuid";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
@@ -70,11 +69,6 @@ export default function NewTransactionPage() {
 
     const loadingToast = toast.loading(t("common.loading"));
 
-    const token = Cookies.get("auth_token");
-    const profileStr = Cookies.get("user_profile");
-    const userProfile = profileStr ? JSON.parse(profileStr) : null;
-    // WHY: Fall back to user ID 1 when the profile cookie is unavailable.
-    const realUserId = userProfile?.userId || 1;
     const selectedCategory = dynamicCategories.find(c => c.categoryId.toString() === formData.categoryId);
 
     const transactionData: any = {
@@ -82,7 +76,6 @@ export default function NewTransactionPage() {
       currency: formData.currency,
       date: formData.date,
       description: formData.description,
-      userId: realUserId,
       categoryId: parseInt(formData.categoryId, 10),
       paymentMethod: formData.paymentMethod
     };

@@ -58,7 +58,6 @@ export default function SettingsPage() {
   const handleSave = async () => {
     if (selected === currentCurrency) return;
     setSaving(true);
-    const token = Cookies.get("auth_token");
     const toastId = toast.loading("Updating primary currency...");
 
     try {
