@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, RefreshCw, ServerCog } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { MAX_POLL_ATTEMPTS, pollDelay } from "@/lib/backendPolling";
+import { autoReloadAllowed, createPollStore, pollUntilUp } from "@/lib/backendPolling";
 
 /**
  * Shown by the middleware (as a rewrite, so the address bar keeps the original
@@ -18,27 +18,21 @@ export default function UnavailablePage() {
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const store = createPollStore(() => window.sessionStorage);
+    // After the retry button the user asked for it, so one reload is always allowed.
+    const autoReload = round > 0 || autoReloadAllowed({ persistent: store.persistent, wasReloaded: loadedByReload() });
 
-    const schedule = (attempt: number) => {
-      if (attempt >= MAX_POLL_ATTEMPTS) {
-        setGaveUp(true);
-        return;
-      }
-      timer = setTimeout(async () => {
-        try {
-          const res = await fetch("/api/backend-status", { cache: "no-store" });
-          if (!cancelled && res.ok) {
-            backToOriginalPage();
-            return;
-          }
-        } catch {
-          // Still down; try again below.
-        }
-        if (!cancelled) schedule(attempt + 1);
-      }, pollDelay(attempt));
-    };
+    pollUntilUp({
+      store,
+      autoReload,
+      wait: (ms) => new Promise((resolve) => (timer = setTimeout(resolve, ms))),
+      isUp: async () => (await fetch("/api/backend-status", { cache: "no-store" })).ok,
+      isCancelled: () => cancelled,
+    }).then((outcome) => {
+      if (outcome === "reload") backToOriginalPage();
+      else if (outcome === "gave-up") setGaveUp(true);
+    });
 
-    schedule(0);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -46,6 +40,7 @@ export default function UnavailablePage() {
   }, [round]);
 
   const retry = () => {
+    createPollStore(() => window.sessionStorage).clear();
     setGaveUp(false);
     setRound((r) => r + 1);
   };
@@ -80,6 +75,15 @@ export default function UnavailablePage() {
       </div>
     </main>
   );
+}
+
+function loadedByReload(): boolean {
+  try {
+    const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    return entry?.type === "reload";
+  } catch {
+    return false;
+  }
 }
 
 function backToOriginalPage() {
