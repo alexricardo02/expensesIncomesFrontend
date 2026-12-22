@@ -37,18 +37,19 @@ async function proxy(request: NextRequest, path: string[]) {
   responseHeaders.delete("content-encoding"); 
   responseHeaders.delete("content-length");
 
-  // WHY: Return the raw bytes unchanged so exported files are not corrupted.
-  const response = new NextResponse(buffer, { 
-    status: backendResponse.status,
-    headers: responseHeaders 
-  });
-
-  const setCookieHeader = backendResponse.headers.get("set-cookie");
-  if (setCookieHeader) {
-    // WHY: Forward the HttpOnly cookie through the proxy response so the browser receives it.
-    response.headers.set("set-cookie", setCookieHeader);
+  // WHY: Forward the HttpOnly cookies so the browser receives them. Login and refresh
+  // set two cookies; each needs its own header, because a joined value is ambiguous
+  // (Expires dates contain commas).
+  responseHeaders.delete("set-cookie");
+  for (const cookie of backendResponse.headers.getSetCookie()) {
+    responseHeaders.append("set-cookie", cookie);
   }
-  return response;
+
+  // WHY: Return the raw bytes unchanged so exported files are not corrupted.
+  return new NextResponse(buffer, {
+    status: backendResponse.status,
+    headers: responseHeaders,
+  });
 }
 
 type Ctx = { params: Promise<{ path: string[] }> };

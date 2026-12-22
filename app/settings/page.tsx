@@ -7,6 +7,7 @@ import toast, { Toaster } from "react-hot-toast";
 import Cookies from "js-cookie";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { apiFetch } from "@/lib/apiFetch";
 
 const CURRENCIES = [
   { code: "USD", label: "US Dollar" },
@@ -37,7 +38,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const res = await fetch(`/api/settings`, {
+        const res = await apiFetch(`/api/settings`, {
           credentials: "include",
         });
         if (res.ok) {
@@ -63,7 +64,7 @@ export default function SettingsPage() {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
-      const res = await fetch(`/api/settings/currency`, {
+      const res = await apiFetch(`/api/settings/currency`, {
         method: "PUT",
         credentials: "include",
         headers: {
@@ -104,7 +105,7 @@ export default function SettingsPage() {
     setDeleting(true);
     const toastId = toast.loading("Deleting account...");
     try {
-      const res = await fetch("/api/users/me", {
+      const res = await apiFetch("/api/users/me", {
         method: "DELETE",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

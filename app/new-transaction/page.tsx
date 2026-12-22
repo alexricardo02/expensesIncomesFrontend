@@ -7,6 +7,7 @@ import toast, { Toaster } from "react-hot-toast";
 import Cookies from "js-cookie";
 import { v4 as uuidv4 } from "uuid";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { apiFetch } from "@/lib/apiFetch";
 
 
 interface Category {
@@ -27,7 +28,7 @@ export default function NewTransactionPage() {
     const fetchCategories = async () => {
 
       try {
-        const res = await fetch("/api/categories", {
+        const res = await apiFetch("/api/categories", {
           credentials: "include",
           headers: { "Content-Type": "application/json" }
         });
@@ -89,7 +90,7 @@ export default function NewTransactionPage() {
     try {
       const endpoint = type === "income" ? "/api/incomes" : "/api/expenses";
 
-      const res = await fetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method: "POST",
         credentials: "include",
         headers: {

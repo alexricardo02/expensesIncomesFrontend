@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
 import Cookies from "js-cookie";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { apiFetch } from "@/lib/apiFetch";
 
 
 interface Category {
@@ -44,7 +45,7 @@ export default function TransactionTable({
       if (!token) return;
 
       try {
-        const response = await fetch("/api/categories", { credentials: "include" });
+        const response = await apiFetch("/api/categories", { credentials: "include" });
 
         if (response.ok) {
           const data = await response.json();
@@ -133,7 +134,7 @@ export default function TransactionTable({
 
       const endpoint = kind === "income" ? `/api/incomes/${realId}` : `/api/expenses/${realId}`;
 
-      const response = await fetch(endpoint, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transactionData) });
+      const response = await apiFetch(endpoint, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(transactionData) });
 
       if (response.ok) {
         toast.success(t("transactions.table.updateSuccess"));
@@ -175,7 +176,7 @@ export default function TransactionTable({
       const endpoint = selectedTransaction.kind === "income"
         ? `/api/incomes/${realId}`
         : `/api/expenses/${realId}`;
-      const response = await fetch(endpoint, {
+      const response = await apiFetch(endpoint, {
         method: "DELETE",
         credentials: "include",
       });

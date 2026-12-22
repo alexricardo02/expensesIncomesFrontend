@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Download, FileSpreadsheet, FileText, FileType } from "lucide-react";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { apiFetch } from "@/lib/apiFetch";
 
 export default function ExportMenu() {
     const [open, setOpen] = useState(false);
@@ -15,7 +16,7 @@ export default function ExportMenu() {
         const toastId = toast.loading(t("common.exporting"));
 
         try {
-            const res = await fetch(`/api/exports/transactions?format=${format}`, {
+            const res = await apiFetch(`/api/exports/transactions?format=${format}`, {
                 method: "GET",
                 credentials: "include",
             });
