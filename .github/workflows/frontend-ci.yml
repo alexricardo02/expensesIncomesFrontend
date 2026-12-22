@@ -22,6 +22,9 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          # WHY: Gitleaks scans the commit range of a push or PR, so it needs the full history.
+          fetch-depth: 0
 
       - name: Secret Scan (Gitleaks)
         uses: gitleaks/gitleaks-action@v2
