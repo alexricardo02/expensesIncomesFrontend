@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, DollarSign, Calendar, Tag, FileText, Globe, ChevronDown, CreditCard } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
-import { v4 as uuidv4 } from "uuid";
+import { createIdempotencyKeys } from "@/lib/idempotency";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
 
@@ -20,7 +20,7 @@ export default function NewTransactionPage() {
   const [type, setType] = useState<"income" | "expense">("expense");
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
-  const idempotencyKeyRef = React.useRef(uuidv4());
+  const [idempotencyKeys] = useState(() => createIdempotencyKeys());
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -88,12 +88,13 @@ export default function NewTransactionPage() {
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeys.keyFor(endpoint, transactionData),
         },
         body: JSON.stringify(transactionData),
       });
 
       if (res.ok) {
-        idempotencyKeyRef.current = uuidv4();
+        idempotencyKeys.succeeded();
         toast.success(t("transactions.table.updateSuccess"), { id: loadingToast });
         setTimeout(() => {
           router.refresh();
