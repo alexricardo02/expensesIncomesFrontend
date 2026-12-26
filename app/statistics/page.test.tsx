@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import Page from "./page";
 import StatisticsContent from "./StatisticsContent";
+import LoadError from "../components/LoadError";
 
 vi.mock("./StatisticsContent", () => ({ default: () => null }));
 vi.mock("next/headers", () => ({
@@ -24,12 +25,12 @@ const summary = {
   ],
 };
 const income = { incomeId: 1, amount: 10, currency: "USD", date: "2026-12-01", categoryName: "Salary" };
-const expense = { expenseId: 1, amount: 20, currency: "USD", date: "2026-12-11", categoryName: "Rent" };
+const expense = { id: 1, amount: 20, currency: "USD", date: "2026-12-11", categoryName: "Rent" };
 const categories = [{ categoryId: 3, name: "Rent", type: "expense" }];
 
 const page = (content: object[]) => ({ content, totalElements: content.length, totalPages: 1 });
 const fetchMock = vi.fn();
-let responses: Record<string, () => Response>;
+let responses: Record<string, (url: string) => Response>;
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://backend.test/api");
@@ -40,7 +41,7 @@ beforeEach(() => {
     "/api/categories": () => Response.json(categories),
   };
   fetchMock.mockReset();
-  fetchMock.mockImplementation(async (url: string) => responses[new URL(url).pathname]());
+  fetchMock.mockImplementation(async (url: string) => responses[new URL(url).pathname](url));
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -95,9 +96,37 @@ describe("statistics page", () => {
     expect(data.transactions).toHaveLength(2);
   });
 
-  it("lists only the filtered type", async () => {
+  it("requests and lists only the filtered type", async () => {
     const data = await statisticsData({ type: "INCOME" });
 
     expect(data.transactions.map((t: any) => t.type)).toEqual(["INCOME"]);
+    expect(requested("/expenses")).toEqual([]);
+  });
+
+  it("lists the transactions of every page, with the filters on each request", async () => {
+    responses["/api/incomes"] = incomePages(200);
+
+    const data = await statisticsData({ categoryId: "3" });
+
+    expect(data.transactions).toHaveLength(1502);
+    expect(requested("/incomes").map((url) => url.searchParams.get("categoryId"))).toEqual(["3", "3"]);
+  });
+
+  it("shows an error instead of a partial list when one page fails", async () => {
+    responses["/api/incomes"] = incomePages(400);
+
+    const element = (await Page({ searchParams: {} })) as ReactElement;
+
+    expect(element.type).toBe(LoadError);
   });
 });
+
+/** 1501 incomes on two pages; the second page answers with `secondStatus`. */
+function incomePages(secondStatus: number) {
+  return (url: string) => {
+    const second = new URL(url).searchParams.get("page") === "1";
+    if (second && secondStatus !== 200) return new Response(null, { status: secondStatus });
+    const content = Array.from({ length: second ? 501 : 1000 }, (_, i) => ({ ...income, incomeId: (second ? 1000 : 0) + i }));
+    return Response.json({ content, totalElements: 1501, totalPages: 2 });
+  };
+}

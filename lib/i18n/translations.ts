@@ -10,6 +10,9 @@ export const translations = {
       gaveUp: "The server is taking longer than usual.",
       retry: "Try again",
     },
+    errors: {
+      loadFailed: "Your data could not be loaded. Please try again.",
+    },
     common: {
       backToDashboard: "Back to Dashboard",
       backToLogin: "Back to Login",
@@ -373,6 +376,9 @@ export const translations = {
       checking: "Comprobando de nuevo...",
       gaveUp: "El servidor está tardando más de lo habitual.",
       retry: "Reintentar",
+    },
+    errors: {
+      loadFailed: "No se pudieron cargar tus datos. Inténtalo de nuevo.",
     },
     common: {
       backToDashboard: "Volver al panel",
@@ -743,6 +749,9 @@ export const translations = {
       checking: "Prüfe erneut...",
       gaveUp: "Der Server braucht länger als gewöhnlich.",
       retry: "Erneut versuchen",
+    },
+    errors: {
+      loadFailed: "Deine Daten konnten nicht geladen werden. Bitte versuche es erneut.",
     },
     common: {
       backToDashboard: "Zurück zum Dashboard",
