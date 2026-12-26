@@ -13,6 +13,14 @@ describe("errorMessage", () => {
     expect(await errorMessage(json, t, "fallback")).toBe("errors.serviceUnavailable");
   });
 
+  it("says that there were too many attempts for a 429", async () => {
+    // The backend's rate limiter sends `error`, not `message`.
+    const body = { error: "Too many requests. Please slow down.", retryAfterSeconds: 42 };
+
+    expect(await errorMessage(Response.json(body, { status: 429 }), t, "fallback")).toBe("errors.tooManyAttempts");
+    expect(await errorMessage(new Response("", { status: 429 }), t, "fallback")).toBe("errors.tooManyAttempts");
+  });
+
   it("shows the message of any other error", async () => {
     expect(await errorMessage(Response.json({ message: "Email taken" }, { status: 409 }), t, "fallback")).toBe("Email taken");
   });
@@ -25,8 +33,8 @@ describe("errorMessage", () => {
   );
 });
 
-describe("outage texts", () => {
-  it.each(["errors.serviceUnavailable", "errors.loadFailed"])("%s exists in every language", (key) => {
+describe("error texts", () => {
+  it.each(["errors.serviceUnavailable", "errors.loadFailed", "errors.tooManyAttempts"])("%s exists in every language", (key) => {
     const texts = ["en", "es", "de"].map((locale) => getTranslation(key, locale));
 
     expect(texts).not.toContain(key);

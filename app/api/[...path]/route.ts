@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CLIENT_IP_HEADER, PROXY_SECRET_HEADER, clientIpHeaders } from "@/lib/proxyHeaders";
+import { SERVICE_UNAVAILABLE_BODY } from "@/lib/serviceError";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -15,7 +16,7 @@ const NULL_BODY_STATUSES = [204, 205, 304];
 
 function serviceUnavailable() {
   return NextResponse.json(
-    { status: 503, message: "Service temporarily unavailable" },
+    SERVICE_UNAVAILABLE_BODY,
     { status: 503, headers: { "Cache-Control": "no-store" } },
   );
 }

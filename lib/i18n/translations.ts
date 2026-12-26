@@ -12,6 +12,7 @@ export const translations = {
     },
     errors: {
       serviceUnavailable: "The service is unavailable. Please try again in a few minutes.",
+      tooManyAttempts: "Too many attempts. Please wait a while and try again.",
       loadFailed: "Your data could not be loaded. Please try again.",
     },
     common: {
@@ -374,6 +375,7 @@ export const translations = {
     },
     errors: {
       serviceUnavailable: "El servicio no está disponible. Inténtalo de nuevo en unos minutos.",
+      tooManyAttempts: "Demasiados intentos. Espera un rato e inténtalo de nuevo.",
       loadFailed: "No se pudieron cargar tus datos. Inténtalo de nuevo.",
     },
     common: {
@@ -742,6 +744,7 @@ export const translations = {
     },
     errors: {
       serviceUnavailable: "Der Dienst ist nicht verfügbar. Bitte versuche es in ein paar Minuten erneut.",
+      tooManyAttempts: "Zu viele Versuche. Bitte warte eine Weile und versuche es erneut.",
       loadFailed: "Deine Daten konnten nicht geladen werden. Bitte versuche es erneut.",
     },
     common: {

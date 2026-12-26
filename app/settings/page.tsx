@@ -125,7 +125,8 @@ export default function SettingsPage() {
         Cookies.remove("user_profile");
         router.push("/login");
       } else {
-        toast.error(await errorMessage(res, t, "Incorrect password"), { id: toastId });
+        // The server says so itself when the password is wrong; without a reason, do not guess.
+        toast.error(await errorMessage(res, t, "Could not delete account"), { id: toastId });
       }
     } catch {
       toast.error("Connection error", { id: toastId });

@@ -43,7 +43,7 @@ describe.each([
   ["register", RegisterPage],
   ["forgot-password", ForgotPasswordPage],
   ["reset-password", ResetPasswordPage],
-])("%s during an outage", (_name, Page) => {
+])("%s when the request fails", (_name, Page) => {
   it.each([
     ["a JSON 503", () => Response.json({ message: "Redis is down" }, { status: 503 })],
     ["an HTML 504", () => new Response("<html>Gateway timeout</html>", { status: 504 })],
@@ -63,6 +63,17 @@ describe.each([
     fillAndSubmit(Page);
 
     expect(await screen.findByText("errors.serviceUnavailable")).toBeTruthy();
+  });
+
+  it("says that there were too many attempts for a 429", async () => {
+    const body = { error: "Too many requests. Please slow down.", retryAfterSeconds: 42 };
+    fetchMock.mockResolvedValue(Response.json(body, { status: 429 }));
+
+    fillAndSubmit(Page);
+
+    expect(await screen.findByText("errors.tooManyAttempts")).toBeTruthy();
+    expect(screen.queryByText(/invalidCredentials/)).toBeNull();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("still shows the reason of other errors", async () => {
