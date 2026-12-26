@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareMonths, percentageChange, runningBalance, type Summary } from "./summary";
+import { compareMonths, percentageChange, runningBalance, summaryQuery, toStatistics, type Summary } from "./summary";
 
 const emptySummary: Summary = {
   primaryCurrency: "EUR",
@@ -101,5 +101,80 @@ describe("runningBalance", () => {
 
   it("is empty without transactions", () => {
     expect(runningBalance([])).toEqual([]);
+  });
+});
+
+describe("toStatistics", () => {
+  it("maps the summary to what the charts show", () => {
+    const summary: Summary = {
+      primaryCurrency: "EUR",
+      totalIncome: 1000,
+      totalExpense: 300,
+      balance: 700,
+      incomeByCategory: [{ category: "Salary", total: 1000 }],
+      expenseByCategory: [
+        { category: "Rent", total: 200 },
+        { category: "Food", total: 100 },
+      ],
+      expenseByPaymentMethod: [
+        { paymentMethod: "BANK_TRANSFER", total: 200 },
+        { paymentMethod: "CASH", total: 100 },
+      ],
+      monthly: [{ month: "2026-12", income: 1000, expense: 300 }],
+      daily: [
+        { date: "2026-12-01", income: 1000, expense: 200 },
+        { date: "2026-12-11", income: 0, expense: 100 },
+      ],
+    };
+
+    expect(toStatistics(summary)).toEqual({
+      primaryCurrency: "EUR",
+      totalIn: 1000,
+      totalOut: 300,
+      incomesByCategory: { Salary: 1000 },
+      expensesByCategory: { Rent: 200, Food: 100 },
+      expensesByMethod: { "BANK TRANSFER": 200, CASH: 100 },
+      balanceOverTime: [
+        { date: "2026-12-01", balance: 800 },
+        { date: "2026-12-11", balance: 700 },
+      ],
+      dailyAverage: 30,
+    });
+  });
+
+  it("counts one day when every transaction is on the same date", () => {
+    const daily = [{ date: "2026-12-01", income: 0, expense: 80 }];
+    expect(toStatistics({ ...emptySummary, totalExpense: 80, daily }).dailyAverage).toBe(80);
+  });
+
+  it("is all zeros and empty for a user with no data", () => {
+    expect(toStatistics(emptySummary)).toEqual({
+      primaryCurrency: "EUR",
+      totalIn: 0,
+      totalOut: 0,
+      incomesByCategory: {},
+      expensesByCategory: {},
+      expensesByMethod: {},
+      balanceOverTime: [],
+      dailyAverage: 0,
+    });
+  });
+});
+
+describe("summaryQuery", () => {
+  it("passes on every active filter", () => {
+    const filters = {
+      startDate: "2026-12-01",
+      endDate: "2026-12-31",
+      categoryId: "3",
+      paymentMethod: "CASH",
+      type: "EXPENSE",
+    };
+    expect(Object.fromEntries(summaryQuery(filters))).toEqual(filters);
+  });
+
+  it("leaves out empty filters, unknown parameters and the ALL type, which the backend rejects", () => {
+    const filters = { startDate: "", endDate: undefined, type: "ALL", foo: "bar" };
+    expect(summaryQuery(filters).toString()).toBe("");
   });
 });

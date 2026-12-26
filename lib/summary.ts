@@ -53,6 +53,66 @@ export function runningBalance(daily: DayTotal[]): { date: string; balance: numb
   });
 }
 
+export interface Statistics {
+  primaryCurrency: string;
+  totalIn: number;
+  totalOut: number;
+  incomesByCategory: Record<string, number>;
+  expensesByCategory: Record<string, number>;
+  expensesByMethod: Record<string, number>;
+  balanceOverTime: { date: string; balance: number }[];
+  dailyAverage: number;
+}
+
+export function toStatistics(summary: Summary): Statistics {
+  return {
+    primaryCurrency: summary.primaryCurrency,
+    totalIn: summary.totalIncome,
+    totalOut: summary.totalExpense,
+    incomesByCategory: Object.fromEntries(summary.incomeByCategory.map((c) => [c.category, c.total])),
+    expensesByCategory: Object.fromEntries(summary.expenseByCategory.map((c) => [c.category, c.total])),
+    expensesByMethod: Object.fromEntries(
+      summary.expenseByPaymentMethod.map((m) => [m.paymentMethod.replace("_", " "), m.total]),
+    ),
+    balanceOverTime: runningBalance(summary.daily),
+    dailyAverage: summary.totalExpense / daysCovered(summary.daily),
+  };
+}
+
+export type Filters = Record<string, string | undefined>;
+
+/** Filters shared by /summary, /incomes and /expenses. */
+export function transactionQuery(filters: Filters): URLSearchParams {
+  const query = new URLSearchParams();
+  for (const name of ["startDate", "endDate", "categoryId", "paymentMethod"]) {
+    const value = filters[name];
+    if (value) query.set(name, value);
+  }
+  return query;
+}
+
+export function transactionType(filters: Filters): "INCOME" | "EXPENSE" | null {
+  return filters.type === "INCOME" || filters.type === "EXPENSE" ? filters.type : null;
+}
+
+export function summaryQuery(filters: Filters): URLSearchParams {
+  const query = transactionQuery(filters);
+  // WHY: The page uses type=ALL for "no filter", but the backend rejects it with a 400.
+  const type = transactionType(filters);
+  if (type) query.set("type", type);
+  return query;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Days between the first and the last transaction, at least one. `daily` is in ascending order. */
+function daysCovered(daily: DayTotal[]): number {
+  if (daily.length === 0) return 1;
+  const first = Date.parse(daily[0].date);
+  const last = Date.parse(daily[daily.length - 1].date);
+  return Math.max(1, Math.ceil((last - first) / DAY_MS));
+}
+
 function monthTotals(summary: Summary, year: number, monthIndex: number) {
   const firstDay = new Date(year, monthIndex, 1);
   const key = `${firstDay.getFullYear()}-${String(firstDay.getMonth() + 1).padStart(2, "0")}`;
