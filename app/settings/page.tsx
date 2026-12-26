@@ -8,6 +8,7 @@ import Cookies from "js-cookie";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
+import { errorMessage, isServiceUnavailable } from "@/lib/serviceError";
 
 const CURRENCIES = [
   { code: "USD", label: "US Dollar" },
@@ -29,6 +30,7 @@ export default function SettingsPage() {
   const [currentCurrency, setCurrentCurrency] = useState("USD");
   const [selected, setSelected] = useState("USD");
   const [loading, setLoading] = useState(true);
+  const [loadUnavailable, setLoadUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showDeletePassword, setShowDeletePassword] = useState(false);
@@ -45,6 +47,8 @@ export default function SettingsPage() {
           const data = await res.json();
           setCurrentCurrency(data.primaryCurrency);
           setSelected(data.primaryCurrency);
+        } else if (isServiceUnavailable(res.status)) {
+          setLoadUnavailable(true);
         }
       } catch {
         toast.error("Could not load settings");
@@ -54,6 +58,12 @@ export default function SettingsPage() {
     };
     fetchSettings();
   }, []);
+
+  // WHY: Kept apart from loading, so that changing the language does not load the
+  // settings again and discard a currency the user has selected but not saved.
+  useEffect(() => {
+    if (loadUnavailable) toast.error(t("errors.serviceUnavailable"));
+  }, [loadUnavailable, t]);
 
   const handleSave = async () => {
     if (selected === currentCurrency) return;
@@ -82,8 +92,7 @@ export default function SettingsPage() {
         );
         router.refresh();
       } else {
-        const err = await res.json().catch(() => null);
-        toast.error(err?.message || "Could not update currency", { id: toastId });
+        toast.error(await errorMessage(res, t, "Could not update currency"), { id: toastId });
       }
     } catch (error: any) {
       if (error.name === 'AbortError') {
@@ -116,8 +125,8 @@ export default function SettingsPage() {
         Cookies.remove("user_profile");
         router.push("/login");
       } else {
-        const err = await res.json().catch(() => null);
-        toast.error(err?.message || "Incorrect password", { id: toastId });
+        // The server says so itself when the password is wrong; without a reason, do not guess.
+        toast.error(await errorMessage(res, t, "Could not delete account"), { id: toastId });
       }
     } catch {
       toast.error("Connection error", { id: toastId });

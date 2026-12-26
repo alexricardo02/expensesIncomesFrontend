@@ -88,13 +88,27 @@ describe("apiFetch", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("returns the original 401 without leaving the page when the refresh fails for another reason", async () => {
-    fetchMock.mockResolvedValueOnce(status(401)).mockRejectedValueOnce(new TypeError("fetch failed"));
+  it.each([
+    ["a 503", () => Promise.resolve(status(503))],
+    ["a 429", () => Promise.resolve(status(429))],
+    ["a network error", () => Promise.reject(new TypeError("fetch failed"))],
+  ])("answers a JSON 503, not the original 401, when the refresh fails with %s", async (_case, refresh) => {
+    fetchMock.mockResolvedValueOnce(status(401)).mockImplementationOnce(refresh);
 
     const res = await apiFetch("/api/settings");
 
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ status: 503, message: "Service temporarily unavailable" });
     expect(assign).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives each parallel request its own 503 when their shared refresh fails", async () => {
+    fetchMock.mockImplementation(async (url: string) => status(url === "/api/users/refresh" ? 503 : 401));
+
+    const results = await Promise.all([apiFetch("/api/incomes"), apiFetch("/api/expenses")]);
+
+    expect(await Promise.all(results.map(async (r) => (await r.json()).status))).toEqual([503, 503]);
+    expect(refreshCalls()).toHaveLength(1);
   });
 });

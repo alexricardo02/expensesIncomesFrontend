@@ -5,8 +5,10 @@ import Papa from "papaparse";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Upload, CheckCircle2, AlertTriangle, AlertCircle } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
+import { parseLocalizedAmount, type AmountResult } from "@/lib/amount";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
+import { errorMessage } from "@/lib/serviceError";
 
 type Row = Record<string, string>;
 type KindMode = "signed" | "separate";
@@ -29,10 +31,13 @@ function parseDate(raw: string, fmt: DateFmt): string | null {
   return `${y.padStart(4, "20")}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
 }
 
-function parseNumber(raw: string): number | null {
-  if (!raw) return null;
-  const n = parseFloat(raw.replace(/\./g, "").replace(",", ".")) || parseFloat(raw);
-  return isNaN(n) ? null : n;
+/** The value in the selected column. "" means that none is selected, but a file can have a column named "". */
+function cell(row: Row, column: string): string | undefined {
+  return column ? row[column] : undefined;
+}
+
+function hasTooManyDecimals(amount: AmountResult): boolean {
+  return !amount.ok && amount.reason === "tooManyDecimals";
 }
 
 const HeaderSelect = ({ 
@@ -135,7 +140,7 @@ export default function ImportPage() {
       if (!date) { skippedRows.push(`Row ${idx + 1}: invalid/missing date`); return; }
 
       let kind: "income" | "expense";
-      let amount: number | null;
+      let amount: number;
 
       if (currencyMode === "column" && !currency) {
         skippedRows.push(`Row ${idx + 1}: missing currency value`);
@@ -143,15 +148,20 @@ export default function ImportPage() {
       }
 
       if (kindMode === "signed") {
-        amount = map.amount ? parseNumber(r[map.amount]) : null;
-        if (amount === null) { skippedRows.push(`Row ${idx + 1}: invalid amount`); return; }
-        kind = amount < 0 ? "expense" : "income";
-        amount = Math.abs(amount);
+        const parsed = parseLocalizedAmount(cell(r, map.amount));
+        if (hasTooManyDecimals(parsed)) { skippedRows.push(t("import.rowTooManyDecimals", { row: idx + 1 })); return; }
+        if (!parsed.ok) { skippedRows.push(`Row ${idx + 1}: invalid amount`); return; }
+        kind = parsed.value < 0 ? "expense" : "income";
+        amount = Math.abs(parsed.value);
       } else {
-        const charge = map.chargeCol ? parseNumber(r[map.chargeCol]) : null;
-        const credit = map.creditCol ? parseNumber(r[map.creditCol]) : null;
-        if (charge && charge > 0) { kind = "expense"; amount = charge; }
-        else if (credit && credit > 0) { kind = "income"; amount = credit; }
+        const charge = parseLocalizedAmount(cell(r, map.chargeCol));
+        const credit = parseLocalizedAmount(cell(r, map.creditCol));
+        if (hasTooManyDecimals(charge) || hasTooManyDecimals(credit)) {
+          skippedRows.push(t("import.rowTooManyDecimals", { row: idx + 1 }));
+          return;
+        }
+        if (charge.ok && charge.value > 0) { kind = "expense"; amount = charge.value; }
+        else if (credit.ok && credit.value > 0) { kind = "income"; amount = credit.value; }
         else { skippedRows.push(`Row ${idx + 1}: no amount in either column`); return; }
       }
 
@@ -172,6 +182,7 @@ export default function ImportPage() {
   const handleImport = async () => {
     const { payload, skippedRows } = buildPayload();
     if (payload.length === 0) {
+      setResult({ imported: 0, skipped: skippedRows.length, errors: skippedRows });
       toast.error(t("import.noValidRows"));
       return;
     }
@@ -195,8 +206,7 @@ export default function ImportPage() {
         });
         toast.success(`${t("import.importSuccess")} ${data.imported}`, { id: toastId });
       } else {
-        const err = await res.json().catch(() => null);
-        toast.error(err?.message || t("import.importFailed"), { id: toastId });
+        toast.error(await errorMessage(res, t, t("import.importFailed")), { id: toastId });
       }
     } catch {
       toast.error(t("import.connectionError"), { id: toastId });

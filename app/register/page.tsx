@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Lock, User, Mail, AlertCircle, ArrowLeft, Eye, EyeOff, Check, Wallet } from "lucide-react";
 import LegalFooter from "../components/LegalFooter";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { errorMessage } from "@/lib/serviceError";
 import { isValidEmail, PASSWORD_RULES } from "@/lib/validation";
 
 export default function RegisterPage() {
@@ -66,14 +67,13 @@ export default function RegisterPage() {
       });
 
       if (!res.ok) {
-        // WHY: The backend may return JSON or plain text, so we parse JSON defensively and fall back to a generic error.
-        const data = await res.json().catch(() => null);
-        throw new Error(data?.message || t("common.error"));
+        setError(await errorMessage(res, t, t("common.error")));
+        return;
       }
 
       router.push("/login");
-    } catch (err: any) {
-      setError(err.message);
+    } catch {
+      setError(t("errors.serviceUnavailable"));
     } finally {
       setLoading(false);
     }

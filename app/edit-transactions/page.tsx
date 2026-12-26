@@ -4,64 +4,33 @@ import {
 import Link from "next/link";
 import TransactionTable from "../components/TransactionTable";
 import { cookies } from "next/headers"
-import { getUsdArsRate } from "@/lib/exchangeRate";
-import { fetchWithRetry } from "@/lib/serverFetch";
+import { idOf } from "@/lib/fetchAllPages";
+import LoadFailure from "../components/LoadFailure";
+import { PAGE_DEADLINE_MS, type FetchFailure } from "@/lib/serverFetch";
+import { fetchTransactions, newestFirst } from "@/lib/transactions";
 import { redirect } from "next/navigation";
 import { getTranslation, type Locale } from "@/lib/i18n/translations";
 
 export const maxDuration = 60;
 
-async function getTransactions(): Promise<any[] | { coldStart: boolean }> {
+async function getTransactions(token: string): Promise<{ ok: true; transactions: any[] } | FetchFailure> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/api";
+  const result = await fetchTransactions(baseUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(PAGE_DEADLINE_MS),
+  });
+  if (!result.ok) return result;
 
-  const cookieStore = await cookies();
-  const token = cookieStore.get("auth_token")?.value;
-  try {
+  const transactions = [
+    ...result.incomes.map((income) => toRow(income, "income", `in-${idOf(income)}`)),
+    ...result.expenses.map((expense) => toRow(expense, "expense", `ex-${idOf(expense)}`)),
+  ].sort(newestFirst);
+  return { ok: true, transactions };
+}
 
-    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/api";
-    
-    const [incomesRes, expensesRes] = await Promise.all([
-      fetchWithRetry(`${baseUrl}/incomes?size=1000`, { 
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" }
-      }),
-      fetchWithRetry(`${baseUrl}/expenses?size=1000`, { 
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" }
-      })
-    ]);
-
-if (incomesRes.coldStart || expensesRes.coldStart) return { coldStart: true };
-
-    const incomesData = incomesRes.ok ? incomesRes.data : { content: [] };
-    const expensesData = expensesRes.ok ? expensesRes.data : { content: [] };
-
-    const incomes = Array.isArray(incomesData) ? incomesData : (incomesData?.content || []);
-    const expenses = Array.isArray(expensesData) ? expensesData : (expensesData?.content || []);
-
-    const combined = [
-      ...incomes.map((i: any) => ({
-        ...i,
-        kind: "income",
-        displayId: `in-${i.id || i.incomeId}`,
-        // WHY: The backend may return either id or incomeId depending on the DTO, so we support both.
-        typeName: i.categoryName || "Uncategorized",
-        type: i.categoryName || "Uncategorized",
-      })),
-      ...expenses.map((e: any) => ({
-        ...e,
-        kind: "expense",
-        displayId: `ex-${e.id || e.expenseId}`,
-        // WHY: The backend may return either id or expenseId depending on the DTO, so we support both.
-        typeName: e.categoryName || "Uncategorized",
-        type: e.categoryName || "Uncategorized",
-      })),
-    ];
-
-    return combined.sort(
-      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-    );
-  } catch (error) {
-    console.error("Fetch error:", error);
-    return [];
-  }
+function toRow(transaction: any, kind: "income" | "expense", displayId: string) {
+  const categoryName = transaction.categoryName || "Uncategorized";
+  return { ...transaction, kind, displayId, typeName: categoryName, type: categoryName };
 }
 
 export default async function EditTransactionsPage() {
@@ -74,13 +43,10 @@ export default async function EditTransactionsPage() {
     return typeof translated === "string" ? translated : String(translated);
   };
 
-  if (!cookieStore.get("auth_token")?.value) redirect("/login");
-  const result = await getTransactions();
-  const transactions = Array.isArray(result) ? result : [];
-  const isColdStart = !Array.isArray(result) && result?.coldStart;
+  const token = cookieStore.get("auth_token")?.value;
+  if (!token) redirect("/login");
+  const result = await getTransactions(token);
 
-  const rate = await getUsdArsRate();
-  
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900 p-4 md:p-8 dark:bg-slate-950 dark:text-slate-100">
       <div className="max-w-6xl mx-auto space-y-8">
@@ -98,12 +64,10 @@ export default async function EditTransactionsPage() {
         </div>
 
         <section className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden dark:bg-slate-900 dark:border-slate-800">
-          {isColdStart ? (
-            <div className="p-10 text-center text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 font-medium">
-              {t("statistics.coldStart")}
-            </div>
+          {result.ok ? (
+            <TransactionTable initialTransactions={result.transactions} />
           ) : (
-            <TransactionTable initialTransactions={transactions} />
+            <LoadFailure failure={result} />
           )}
         </section>
       </div>

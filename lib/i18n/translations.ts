@@ -10,6 +10,11 @@ export const translations = {
       gaveUp: "The server is taking longer than usual.",
       retry: "Try again",
     },
+    errors: {
+      serviceUnavailable: "The service is unavailable. Please try again in a few minutes.",
+      tooManyAttempts: "Too many attempts. Please wait a while and try again.",
+      loadFailed: "Your data could not be loaded. Please try again.",
+    },
     common: {
       backToDashboard: "Back to Dashboard",
       backToLogin: "Back to Login",
@@ -61,10 +66,10 @@ export const translations = {
       addNote: "Add a note...",
       error: "Error",
       connectionError: "Connection error",
-      backendOffline: "Backend is offline or unreachable.",
       expiredSession: "Expired session. Please, try again.",
       required: "Required",
       invalidAmount: "Invalid amount. Please enter a positive number.",
+      tooManyDecimals: "Use at most 4 decimal places.",
     },
     dashboard: {
       transactions: "Transactions",
@@ -75,8 +80,6 @@ export const translations = {
       welcome: "Welcome, {name}!",
       summary: " Here's today's summary",
       recentActivity: "Recent Activity",
-      coldStart:
-        "The server is waking up (Cold Start). Please reload the page in 20 seconds.",
       kpis: {
         totalBalance: "Total Balance",
         income: "Income",
@@ -183,7 +186,6 @@ export const translations = {
         deleteSuccess: "Deleted successfully!",
         deleteError: "Could not delete",
         deleteLoading: "Deleting...",
-        backendOffline: "Backend is offline or unreachable.",
         networkError: "Network error",
       },
     },
@@ -243,8 +245,6 @@ export const translations = {
       },
       emptyState: "No transactions found for this period",
       noData: "No data available or error loading stats.",
-      coldStart:
-        "The server is waking up. Please reload the page in 20 seconds.",
     },
     import: {
       backToDashboard: "Back to Dashboard",
@@ -277,6 +277,7 @@ export const translations = {
       imported: "imported",
       skipped: "skipped",
       parseError: "Could not parse CSV file",
+      rowTooManyDecimals: "Row {row}: the amount has more than 4 decimal places",
       noValidRows: "No valid rows to import. Check your column mapping.",
       importSuccess: "Imported transactions!",
       importFailed: "Import failed",
@@ -374,6 +375,11 @@ export const translations = {
       gaveUp: "El servidor está tardando más de lo habitual.",
       retry: "Reintentar",
     },
+    errors: {
+      serviceUnavailable: "El servicio no está disponible. Inténtalo de nuevo en unos minutos.",
+      tooManyAttempts: "Demasiados intentos. Espera un rato e inténtalo de nuevo.",
+      loadFailed: "No se pudieron cargar tus datos. Inténtalo de nuevo.",
+    },
     common: {
       backToDashboard: "Volver al panel",
       backToLogin: "Volver a iniciar sesión",
@@ -425,10 +431,10 @@ export const translations = {
       addNote: "Agrega una nota...",
       error: "Error",
       connectionError: "Error de conexión",
-      backendOffline: "El backend está fuera de línea o no es alcanzable.",
       expiredSession: "La sesión expiró. Inténtalo de nuevo.",
       required: "Requerido",
       invalidAmount: "Monto inválido. Por favor ingresa un número positivo.",
+      tooManyDecimals: "Usa como máximo 4 decimales.",
     },
     dashboard: {
       transactions: "Transacciones",
@@ -439,8 +445,6 @@ export const translations = {
       welcome: "¡Bienvenido, {name}!",
       summary: " Aquí tienes el resumen de hoy",
       recentActivity: "Actividad reciente",
-      coldStart:
-        "El servidor se está despertando. Por favor, recarga la página en 20 segundos.",
       kpis: {
         totalBalance: "Saldo total",
         income: "Ingreso",
@@ -549,7 +553,6 @@ export const translations = {
         deleteSuccess: "¡Eliminado correctamente!",
         deleteError: "No se pudo eliminar",
         deleteLoading: "Eliminando...",
-        backendOffline: "El backend está fuera de línea o no es alcanzable.",
         networkError: "Error de red",
       },
     },
@@ -610,8 +613,6 @@ export const translations = {
       emptyState: "No hay transacciones para este período",
       noData:
         "No hay datos disponibles o se produjo un error al cargar las estadísticas.",
-      coldStart:
-        "El servidor se está despertando. Recarga la página en 20 segundos.",
     },
     import: {
       backToDashboard: "Volver al panel",
@@ -644,6 +645,7 @@ export const translations = {
       imported: "importadas",
       skipped: "omitidas",
       parseError: "No se pudo procesar el archivo CSV",
+      rowTooManyDecimals: "Fila {row}: el monto tiene más de 4 decimales",
       noValidRows:
         "No hay filas válidas para importar. Revisa la asignación de columnas.",
       importSuccess: "¡Transacciones importadas!",
@@ -744,6 +746,11 @@ export const translations = {
       gaveUp: "Der Server braucht länger als gewöhnlich.",
       retry: "Erneut versuchen",
     },
+    errors: {
+      serviceUnavailable: "Der Dienst ist nicht verfügbar. Bitte versuche es in ein paar Minuten erneut.",
+      tooManyAttempts: "Zu viele Versuche. Bitte warte eine Weile und versuche es erneut.",
+      loadFailed: "Deine Daten konnten nicht geladen werden. Bitte versuche es erneut.",
+    },
     common: {
       backToDashboard: "Zurück zum Dashboard",
       backToLogin: "Zurück zum Login",
@@ -795,10 +802,10 @@ export const translations = {
       addNote: "Notiz hinzufügen...",
       error: "Fehler",
       connectionError: "Verbindungsfehler",
-      backendOffline: "Das Backend ist offline oder nicht erreichbar.",
       expiredSession: "Die Sitzung ist abgelaufen. Bitte erneut versuchen.",
       required: "Erforderlich",
       invalidAmount: "Ungültiger Betrag. Bitte gib eine positive Zahl ein.",
+      tooManyDecimals: "Verwende höchstens 4 Nachkommastellen.",
     },
     dashboard: {
       transactions: "Transaktionen",
@@ -809,8 +816,6 @@ export const translations = {
       welcome: "Willkommen, {name}!",
       summary: " Hier ist deine Zusammenfassung für heute",
       recentActivity: "Letzte Aktivität",
-      coldStart:
-        "Der Server wird gerade geweckt. Bitte lade die Seite in 20 Sekunden neu.",
       kpis: {
         totalBalance: "Gesamtsaldo",
         income: "Einnahme",
@@ -919,7 +924,6 @@ export const translations = {
         deleteSuccess: "Erfolgreich gelöscht!",
         deleteError: "Konnte nicht löschen",
         deleteLoading: "Wird gelöscht...",
-        backendOffline: "Das Backend ist offline oder nicht erreichbar.",
         networkError: "Netzwerkfehler",
       },
     },
@@ -979,8 +983,6 @@ export const translations = {
       },
       emptyState: "Keine Transaktionen für diesen Zeitraum gefunden",
       noData: "Keine Daten verfügbar oder Fehler beim Laden der Statistiken.",
-      coldStart:
-        "Der Server wird gerade geweckt. Bitte lade die Seite in 20 Sekunden neu.",
     },
     import: {
       backToDashboard: "Zurück zum Dashboard",
@@ -1014,6 +1016,7 @@ export const translations = {
       imported: "importiert",
       skipped: "übersprungen",
       parseError: "CSV-Datei konnte nicht gelesen werden",
+      rowTooManyDecimals: "Zeile {row}: Der Betrag hat mehr als 4 Nachkommastellen",
       noValidRows:
         "Es gibt keine gültigen Zeilen zum Importieren. Prüfe die Spaltenzuordnung.",
       importSuccess: "Transaktionen importiert!",

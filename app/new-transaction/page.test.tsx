@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import toast from "react-hot-toast";
 import NewTransactionPage from "./page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("@/lib/i18n/LanguageContext", () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
+// Like the real context, `t` is the same function on every render.
+vi.mock("@/lib/i18n/LanguageContext", () => {
+  const t = (key: string) => key;
+  return { useLanguage: () => ({ t }) };
+});
 
 const fetchMock = vi.fn();
 let postStatuses: number[] = [];
@@ -38,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  toast.remove(); // Toasts live outside React, so they would show up in the next test.
   vi.unstubAllGlobals();
 });
 
@@ -81,5 +87,54 @@ describe("new transaction Idempotency-Key", () => {
     expect(first).toBeTruthy();
     expect(second).toBeTruthy();
     expect(second).not.toBe(first);
+  });
+});
+
+describe("new transaction during an outage", () => {
+  it("shows the outage message and not the server's text", async () => {
+    postStatuses = [503];
+    render(<NewTransactionPage />);
+    await fillForm("12.5");
+
+    await submit(1);
+
+    expect(await screen.findByText(/errors\.serviceUnavailable/)).toBeTruthy();
+  });
+});
+
+describe("new transaction amount", () => {
+  const amountInput = () => screen.getByLabelText("common.amount", { exact: false }) as HTMLInputElement;
+
+  it("removes a float artifact before sending", async () => {
+    render(<NewTransactionPage />);
+    await fillForm("0.30000000000000004");
+
+    await submit(1);
+
+    expect(JSON.parse(posts()[0][1].body).amount).toBe(0.3);
+  });
+
+  it("lets the browser accept 4 decimals and sends them", async () => {
+    render(<NewTransactionPage />);
+    await fillForm("12.3456");
+    expect(amountInput().validity.valid).toBe(true);
+
+    await submit(1);
+
+    expect(JSON.parse(posts()[0][1].body).amount).toBe(12.3456);
+  });
+
+  it("marks the field, and sends nothing, when it has more than 4 decimals", async () => {
+    render(<NewTransactionPage />);
+    await fillForm("1.23456");
+
+    fireEvent.click(screen.getByRole("button", { name: /common\.save/ }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("common.tooManyDecimals");
+    expect(amountInput().getAttribute("aria-invalid")).toBe("true");
+    expect(posts()).toHaveLength(0);
+
+    fireEvent.change(amountInput(), { target: { value: "1.2345" } });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import Link from "next/link";
 import toast, { Toaster } from "react-hot-toast";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
+import { errorMessage, isServiceUnavailable } from "@/lib/serviceError";
 
 
 interface Category {
@@ -31,13 +32,15 @@ export default function CategoriesPage() {
       if (res.ok) {
         const data = await res.json();
         setCategories(data);
+      } else if (isServiceUnavailable(res.status)) {
+        toast.error(t("errors.serviceUnavailable"));
       }
     } catch {
       toast.error("Error loading categories");
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // WHY: Envolver la ejecución en una función asíncrona interna crea un límite explícito.
@@ -73,8 +76,7 @@ export default function CategoriesPage() {
         setName("");
         fetchCategories();
       } else {
-        const err = await res.json();
-        toast.error(err.message || t("categories.createError"), { id: toastId });
+        toast.error(await errorMessage(res, t, t("categories.createError")), { id: toastId });
       }
     } catch (error) {
       toast.error("Connection error", { id: toastId });
@@ -94,7 +96,8 @@ export default function CategoriesPage() {
         toast.success(t("categories.deleteSuccess"), { id: toastId });
         fetchCategories();
       } else {
-        toast.error(t("categories.deleteError"), { id: toastId });
+        const reason = isServiceUnavailable(res.status) ? "errors.serviceUnavailable" : "categories.deleteError";
+        toast.error(t(reason), { id: toastId });
       }
     } catch (error) {
       toast.error("Connection error", { id: toastId });
