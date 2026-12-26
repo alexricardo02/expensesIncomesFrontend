@@ -20,6 +20,7 @@ import { cookies } from "next/headers";
 import { formatCurrency } from "@/lib/utils";
 import DashboardKPIs from "./components/DashboardKPIs";
 import { fetchWithRetry } from "@/lib/serverFetch";
+import type { Summary } from "@/lib/summary";
 import { redirect } from "next/navigation";
 import { getTranslation, type Locale } from "@/lib/i18n/translations";
 import ThemeToggle from "./components/ThemeToggle";
@@ -28,23 +29,31 @@ import ExportMenu from "./components/ExportMenu";
 export const maxDuration = 60;
 
 
-async function getTransactions(): Promise<any[] | { transactions: any[]; coldStart: boolean }> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("auth_token")?.value;
+const RECENT_TRANSACTIONS = 10;
 
-  if (!token) return [];
+interface DashboardData {
+  /** null when the totals could not be loaded. */
+  summary: Summary | null;
+  recentTransactions: any[];
+}
+
+async function getDashboardData(token: string): Promise<DashboardData> {
 
   try {
 
     const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/api";
 
-    const [incomesRes, expensesRes] = await Promise.all([
-      fetchWithRetry(`${baseUrl}/incomes?size=100`, { headers: { Authorization: `Bearer ${token}` } }),
-      fetchWithRetry(`${baseUrl}/expenses?size=100`, { headers: { Authorization: `Bearer ${token}` } }),
+    const options = { headers: { Authorization: `Bearer ${token}` } };
+
+    const [summaryRes, incomesRes, expensesRes] = await Promise.all([
+      fetchWithRetry(`${baseUrl}/summary`, options),
+      // WHY: The newest ten overall are always among the newest ten of each type.
+      fetchWithRetry(`${baseUrl}/incomes?size=${RECENT_TRANSACTIONS}`, options),
+      fetchWithRetry(`${baseUrl}/expenses?size=${RECENT_TRANSACTIONS}`, options),
     ]);
 
-    if (incomesRes.coldStart || expensesRes.coldStart) {
-      return { transactions: [], coldStart: true };
+    if (summaryRes.coldStart || incomesRes.coldStart || expensesRes.coldStart) {
+      return { summary: null, recentTransactions: [] };
     }
     const incomesData = incomesRes.ok ? incomesRes.data : { content: [] };
     const expensesData = expensesRes.ok ? expensesRes.data : { content: [] };
@@ -80,25 +89,19 @@ async function getTransactions(): Promise<any[] | { transactions: any[]; coldSta
       })),
     ];
 
-    return combined.sort(
-      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-    );
+    const recentTransactions = combined
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, RECENT_TRANSACTIONS);
+
+    return { summary: summaryRes.ok ? summaryRes.data : null, recentTransactions };
   } catch (error) {
     console.error("Error al obtener transacciones:", error);
-    return [];
+    return { summary: null, recentTransactions: [] };
   }
 }
 
 
 export default async function Home() {
-  const result = await getTransactions();
-
-  const transactions = Array.isArray(result)
-    ? result
-    : (result?.transactions || []);
-
-  const isColdStart = !Array.isArray(result) && (result as any)?.coldStart;
-
   const cookieStore = await cookies();
   const authToken = cookieStore.get("auth_token")?.value;
   const localeCookie = cookieStore.get("locale")?.value;
@@ -112,6 +115,8 @@ export default async function Home() {
     redirect("/login");
   }
 
+  const { summary, recentTransactions } = await getDashboardData(authToken);
+
   const userProfileCookie = cookieStore.get("user_profile")?.value;
   let usernameToShow = translate("common.guest");
 
@@ -123,8 +128,6 @@ export default async function Home() {
       console.error("Error al parsear el perfil", e);
     }
   }
-
-  const recentTransactions = transactions.slice(0, 10);
 
   const getCategoryIcon = (kind: string, type: string) => {
     if (kind === "income") return <Wallet className="text-emerald-500" size={20} />;
@@ -209,9 +212,9 @@ export default async function Home() {
             </div>
           </header>
 
-          <DashboardKPIs transactions={transactions} />
-
-          {isColdStart && (
+          {summary ? (
+            <DashboardKPIs summary={summary} />
+          ) : (
             <div className="bg-amber-50 border border-amber-200 text-amber-800 dark:bg-amber-950/40 dark:border-amber-900/50 dark:text-amber-300 p-4 mt-6 rounded-xl text-center font-medium shadow-sm">
               {translate("dashboard.coldStart")}
             </div>

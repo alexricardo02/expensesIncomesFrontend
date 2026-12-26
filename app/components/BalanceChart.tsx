@@ -11,6 +11,7 @@ import {
   Filler,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
+import { runningBalance, type DayTotal } from "@/lib/summary";
 
 ChartJS.register(
   CategoryScale,
@@ -21,27 +22,17 @@ ChartJS.register(
   Filler
 );
 
-export default function BalanceChart({ transactions, isPositive }: { transactions: any[], isPositive: boolean }) {
-  const sortedData = [...transactions]
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    .slice(-10);
+const DAYS_SHOWN = 10;
 
-  const currentBalance = 0;
-  const labels = sortedData.map((t) => t.date);
-
-  const dataPoints = sortedData.reduce((acc, t, index) => {
-    const previousBalance = index === 0 ? currentBalance : acc[index - 1];
-    
-    const newBalance = previousBalance + (t.kind === "income" ? t.amount : -t.amount);
-
-    return [...acc, newBalance];
-  }, [] as number[]);
+export default function BalanceChart({ daily, isPositive }: { daily: DayTotal[]; isPositive: boolean }) {
+  // WHY: Add up the whole history before cutting it, so the line ends at the balance shown next to it.
+  const points = runningBalance(daily).slice(-DAYS_SHOWN);
 
   const data = {
-    labels,
+    labels: points.map((point) => point.date),
     datasets: [
       {
-        data: dataPoints,
+        data: points.map((point) => point.balance),
         borderColor: isPositive ? "#10b981" : "#f43f5e",
         backgroundColor: (context: any) => {
           const ctx = context.chart.ctx;
