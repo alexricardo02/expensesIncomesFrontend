@@ -5,6 +5,7 @@ import { Pencil, Trash2, X, Save, Tag, Globe, AlertTriangle, Eraser, DollarSign,
 import { formatCurrency } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
+import { AMOUNT_ERROR_KEYS, parsePositiveAmount } from "@/lib/amount";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
 import { errorMessage, isServiceUnavailable } from "@/lib/serviceError";
@@ -28,6 +29,7 @@ export default function TransactionTable({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
+  const [amountError, setAmountError] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [transactions, setTransactions] = useState<any[]>(initialTransactions);
@@ -73,6 +75,7 @@ export default function TransactionTable({
   };
 
   const openEditModal = (transaction: any) => {
+    setAmountError("");
     setSelectedTransaction(transaction);
     setIsModalOpen(true);
   };
@@ -107,8 +110,14 @@ export default function TransactionTable({
       selectedTransaction.expenseId ||
       selectedTransaction.id;
 
+    const amount = parsePositiveAmount(formData.get("amount") as string);
+    if (!amount.ok) {
+      setAmountError(t(AMOUNT_ERROR_KEYS[amount.reason]));
+      return;
+    }
+
     const transactionData: any = {
-      amount: parseFloat(formData.get("amount") as string),
+      amount: amount.value,
       currency: formData.get("currency"),
       date: formData.get("date"),
       description: formData.get("description"),
@@ -392,11 +401,19 @@ export default function TransactionTable({
                     id="edit-amount"
                     name="amount"
                     type="number"
-                    step="0.01"
+                    step="any"
                     defaultValue={selectedTransaction?.amount}
+                    onChange={() => setAmountError("")}
+                    aria-invalid={amountError !== ""}
+                    aria-describedby="edit-amount-error"
                     className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums"
                     required
                   />
+                  {amountError && (
+                    <p id="edit-amount-error" role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {amountError}
+                    </p>
+                  )}
                 </div>
 
                 <div>

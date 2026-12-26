@@ -119,4 +119,34 @@ describe("TransactionTable editing", () => {
 
     expect(await screen.findByText(/errors\.serviceUnavailable/)).toBeTruthy();
   });
+
+  describe("amount", () => {
+    async function saveWithAmount(amount: string) {
+      render(<TransactionTable initialTransactions={[row]} />);
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/categories", expect.anything()));
+      fireEvent.click(screen.getByRole("button", { name: "transactions.table.edit: Food" }));
+      const form = screen.getByRole("button", { name: /transactions.table.saveChanges/ }).closest("form")!;
+      const input = within(form).getByLabelText("common.amount", { exact: false }) as HTMLInputElement;
+      fireEvent.change(input, { target: { value: amount } });
+      expect(input.validity.valid).toBe(true);
+      fireEvent.submit(form);
+      return input;
+    }
+    const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT");
+
+    it("removes a float artifact before sending", async () => {
+      await saveWithAmount("0.30000000000000004");
+
+      await waitFor(() => expect(puts()).toHaveLength(1));
+      expect(JSON.parse(puts()[0][1].body).amount).toBe(0.3);
+    });
+
+    it("marks the field, and sends nothing, when it has more than 4 decimals", async () => {
+      const input = await saveWithAmount("1.23456");
+
+      expect((await screen.findByRole("alert")).textContent).toBe("common.tooManyDecimals");
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(puts()).toHaveLength(0);
+    });
+  });
 });

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, DollarSign, Calendar, Tag, FileText, Globe, ChevronDown, CreditCard } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { createIdempotencyKeys } from "@/lib/idempotency";
+import { AMOUNT_ERROR_KEYS, parsePositiveAmount } from "@/lib/amount";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
 import { errorMessage, isServiceUnavailable } from "@/lib/serviceError";
@@ -21,6 +22,7 @@ export default function NewTransactionPage() {
   const [type, setType] = useState<"income" | "expense">("expense");
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [amountError, setAmountError] = useState("");
   const [idempotencyKeys] = useState(() => createIdempotencyKeys());
   const { t } = useLanguage();
 
@@ -65,8 +67,9 @@ export default function NewTransactionPage() {
       return;
     }
 
-    if (isNaN(parseFloat(formData.amount)) || parseFloat(formData.amount) <= 0) {
-      toast.error(t("common.invalidAmount"));
+    const amount = parsePositiveAmount(formData.amount);
+    if (!amount.ok) {
+      setAmountError(t(AMOUNT_ERROR_KEYS[amount.reason]));
       return;
     }
 
@@ -75,7 +78,7 @@ export default function NewTransactionPage() {
     const selectedCategory = dynamicCategories.find(c => c.categoryId.toString() === formData.categoryId);
 
     const transactionData: any = {
-      amount: parseFloat(formData.amount),
+      amount: amount.value,
       currency: formData.currency,
       date: formData.date,
       description: formData.description,
@@ -162,14 +165,22 @@ export default function NewTransactionPage() {
                   id="tx-amount"
                   required
                   type="number"
-                  step="0.01"
+                  step="any"
+                  aria-invalid={amountError !== ""}
+                  aria-describedby="tx-amount-error"
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none transition-all font-medium text-base text-slate-900 placeholder:text-slate-400 tabular-nums"
                   placeholder="0.00"
                   value={formData.amount}
-                  onChange={(e) =>
-                    setFormData({ ...formData, amount: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setAmountError("");
+                    setFormData({ ...formData, amount: e.target.value });
+                  }}
                 />
+                {amountError && (
+                  <p id="tx-amount-error" role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {amountError}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">

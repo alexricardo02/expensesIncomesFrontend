@@ -69,6 +69,7 @@ export const translations = {
       expiredSession: "Expired session. Please, try again.",
       required: "Required",
       invalidAmount: "Invalid amount. Please enter a positive number.",
+      tooManyDecimals: "Use at most 4 decimal places.",
     },
     dashboard: {
       transactions: "Transactions",
@@ -276,6 +277,7 @@ export const translations = {
       imported: "imported",
       skipped: "skipped",
       parseError: "Could not parse CSV file",
+      rowTooManyDecimals: "Row {row}: the amount has more than 4 decimal places",
       noValidRows: "No valid rows to import. Check your column mapping.",
       importSuccess: "Imported transactions!",
       importFailed: "Import failed",
@@ -432,6 +434,7 @@ export const translations = {
       expiredSession: "La sesión expiró. Inténtalo de nuevo.",
       required: "Requerido",
       invalidAmount: "Monto inválido. Por favor ingresa un número positivo.",
+      tooManyDecimals: "Usa como máximo 4 decimales.",
     },
     dashboard: {
       transactions: "Transacciones",
@@ -642,6 +645,7 @@ export const translations = {
       imported: "importadas",
       skipped: "omitidas",
       parseError: "No se pudo procesar el archivo CSV",
+      rowTooManyDecimals: "Fila {row}: el monto tiene más de 4 decimales",
       noValidRows:
         "No hay filas válidas para importar. Revisa la asignación de columnas.",
       importSuccess: "¡Transacciones importadas!",
@@ -801,6 +805,7 @@ export const translations = {
       expiredSession: "Die Sitzung ist abgelaufen. Bitte erneut versuchen.",
       required: "Erforderlich",
       invalidAmount: "Ungültiger Betrag. Bitte gib eine positive Zahl ein.",
+      tooManyDecimals: "Verwende höchstens 4 Nachkommastellen.",
     },
     dashboard: {
       transactions: "Transaktionen",
@@ -1011,6 +1016,7 @@ export const translations = {
       imported: "importiert",
       skipped: "übersprungen",
       parseError: "CSV-Datei konnte nicht gelesen werden",
+      rowTooManyDecimals: "Zeile {row}: Der Betrag hat mehr als 4 Nachkommastellen",
       noValidRows:
         "Es gibt keine gültigen Zeilen zum Importieren. Prüfe die Spaltenzuordnung.",
       importSuccess: "Transaktionen importiert!",

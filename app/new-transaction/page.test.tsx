@@ -101,3 +101,40 @@ describe("new transaction during an outage", () => {
     expect(await screen.findByText(/errors\.serviceUnavailable/)).toBeTruthy();
   });
 });
+
+describe("new transaction amount", () => {
+  const amountInput = () => screen.getByLabelText("common.amount", { exact: false }) as HTMLInputElement;
+
+  it("removes a float artifact before sending", async () => {
+    render(<NewTransactionPage />);
+    await fillForm("0.30000000000000004");
+
+    await submit(1);
+
+    expect(JSON.parse(posts()[0][1].body).amount).toBe(0.3);
+  });
+
+  it("lets the browser accept 4 decimals and sends them", async () => {
+    render(<NewTransactionPage />);
+    await fillForm("12.3456");
+    expect(amountInput().validity.valid).toBe(true);
+
+    await submit(1);
+
+    expect(JSON.parse(posts()[0][1].body).amount).toBe(12.3456);
+  });
+
+  it("marks the field, and sends nothing, when it has more than 4 decimals", async () => {
+    render(<NewTransactionPage />);
+    await fillForm("1.23456");
+
+    fireEvent.click(screen.getByRole("button", { name: /common\.save/ }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("common.tooManyDecimals");
+    expect(amountInput().getAttribute("aria-invalid")).toBe("true");
+    expect(posts()).toHaveLength(0);
+
+    fireEvent.change(amountInput(), { target: { value: "1.2345" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
