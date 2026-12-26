@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { clientIpHeaders } from '@/lib/proxyHeaders';
 
 function isTokenExpired(token: string): boolean {
   try {
@@ -55,7 +56,7 @@ export async function middleware(request: NextRequest) {
   try {
     res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/users/refresh`, {
       method: "POST",
-      headers: { Cookie: `refresh_token=${refreshToken}` },
+      headers: { Cookie: `refresh_token=${refreshToken}`, ...clientIpHeaders(request.headers) },
       signal: controller.signal,
     });
   } catch (error) {

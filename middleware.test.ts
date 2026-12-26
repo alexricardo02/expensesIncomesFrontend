@@ -115,6 +115,38 @@ describe("middleware session refresh", () => {
   });
 });
 
+describe("middleware client identification", () => {
+  async function refreshHeaders(browserHeaders: Record<string, string>): Promise<Headers> {
+    fetchMock.mockResolvedValueOnce(refreshResponse(503));
+    const request = new NextRequest("http://app.test/", {
+      headers: { cookie: "refresh_token=old-refresh", ...browserHeaders },
+    });
+    await middleware(request);
+    return new Headers(fetchMock.mock.calls[0][1].headers);
+  }
+
+  const browserHeaders = { "x-forwarded-for": "203.0.113.7", "X-Client-IP": "1.2.3.4", "X-Proxy-Secret": "guess" };
+
+  it("sends the real client address and the secret with the refresh, not the forged ones", async () => {
+    vi.stubEnv("PROXY_SHARED_SECRET", "s3cret");
+
+    const headers = await refreshHeaders(browserHeaders);
+
+    expect(headers.get("x-client-ip")).toBe("203.0.113.7");
+    expect(headers.get("x-proxy-secret")).toBe("s3cret");
+    expect(headers.get("cookie")).toBe("refresh_token=old-refresh");
+  });
+
+  it("sends neither header when the secret is not configured", async () => {
+    vi.stubEnv("PROXY_SHARED_SECRET", "");
+
+    const headers = await refreshHeaders(browserHeaders);
+
+    expect(headers.has("x-client-ip")).toBe(false);
+    expect(headers.has("x-proxy-secret")).toBe(false);
+  });
+});
+
 describe("middleware when the backend is unreachable", () => {
   const session = { auth_token: jwt(-60), refresh_token: "still-valid" };
 

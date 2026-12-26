@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { CLIENT_IP_HEADER, PROXY_SECRET_HEADER, clientIpHeaders } from "@/lib/proxyHeaders";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -12,6 +13,13 @@ async function proxy(request: NextRequest, path: string[]) {
   const headers = new Headers(request.headers);
   headers.delete("host");
   headers.delete("content-length");
+
+  // WHY: Only this proxy may identify the client. Whatever the browser sent under these names is forged.
+  headers.delete(CLIENT_IP_HEADER);
+  headers.delete(PROXY_SECRET_HEADER);
+  for (const [name, value] of Object.entries(clientIpHeaders(request.headers))) {
+    headers.set(name, value);
+  }
 
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
