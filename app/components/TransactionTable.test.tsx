@@ -108,4 +108,15 @@ describe("TransactionTable editing", () => {
     expect(within(table).getByText("2026-12-01")).toBeTruthy();
     expect(within(table).queryByText(/10\.00/)).toBeNull();
   });
+
+  it("shows the outage message when saving gets a 503 without JSON", async () => {
+    render(<TransactionTable initialTransactions={[row]} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/categories", expect.anything()));
+    fetchMock.mockResolvedValue(new Response("<html></html>", { status: 503 }));
+
+    fireEvent.click(screen.getByRole("button", { name: "transactions.table.edit: Food" }));
+    fireEvent.submit(screen.getByRole("button", { name: /transactions.table.saveChanges/ }).closest("form")!);
+
+    expect(await screen.findByText(/errors\.serviceUnavailable/)).toBeTruthy();
+  });
 });

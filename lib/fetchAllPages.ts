@@ -4,7 +4,7 @@ import { fetchWithRetry, type FetchFailure, type FetchResult } from "./serverFet
 const PAGE_SIZE = 1000;
 export const MAX_PARALLEL_PAGES = 2;
 
-const INVALID_LIST: FetchFailure = { ok: false, coldStart: false, data: null };
+const INVALID_LIST: FetchFailure = { ok: false, unavailable: false, status: null };
 
 /**
  * Loads every page of /incomes or /expenses. It returns the complete list or a

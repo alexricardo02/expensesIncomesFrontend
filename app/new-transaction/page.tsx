@@ -7,6 +7,7 @@ import toast, { Toaster } from "react-hot-toast";
 import { createIdempotencyKeys } from "@/lib/idempotency";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
+import { errorMessage, isServiceUnavailable } from "@/lib/serviceError";
 
 
 interface Category {
@@ -34,6 +35,8 @@ export default function NewTransactionPage() {
         if (res.ok) {
           const data = await res.json();
           setCategories(data);
+        } else if (isServiceUnavailable(res.status)) {
+          toast.error(t("errors.serviceUnavailable"));
         }
       } catch (error) {
         console.error("Error fetching categories:", error);
@@ -43,7 +46,7 @@ export default function NewTransactionPage() {
     };
 
     fetchCategories();
-  }, []);
+  }, [t]);
 
   const [formData, setFormData] = useState({
     amount: "",
@@ -101,19 +104,10 @@ export default function NewTransactionPage() {
           router.push("/");
         }, 1200);
       } else {
-        const errorBody = await res.json();
-        console.error("DETALLE DEL ERROR DESDE SPRING:", errorBody);
-
-        const errorMessage = errorBody.message || t("common.error");
-        toast.error(`Error: ${errorMessage}`, { id: loadingToast });
-
-        if (errorBody.errors) {
-          console.table(errorBody.errors);
-        }
-
+        toast.error(`Error: ${await errorMessage(res, t, t("common.error"))}`, { id: loadingToast });
       }
-    } catch (error) {
-      toast.error(t("common.backendOffline"), { id: loadingToast });
+    } catch {
+      toast.error(t("errors.serviceUnavailable"), { id: loadingToast });
     }
   };
 

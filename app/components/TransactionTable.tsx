@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
+import { errorMessage, isServiceUnavailable } from "@/lib/serviceError";
 
 
 interface Category {
@@ -141,11 +142,10 @@ export default function TransactionTable({
 
         closeModal();
       } else {
-        const errorBody = await response.json();
-        toast.error(`Error: ${errorBody.message || t("transactions.table.updateError")}`);
+        toast.error(`Error: ${await errorMessage(response, t, t("transactions.table.updateError"))}`);
       }
-    } catch (error) {
-      toast.error(t("transactions.table.backendOffline"));
+    } catch {
+      toast.error(t("errors.serviceUnavailable"));
     }
   };
 
@@ -170,7 +170,8 @@ export default function TransactionTable({
         setTransactions(prev => prev.filter(t => t.displayId !== selectedTransaction.displayId));
         closeModal();
       } else {
-        toast.error(t("transactions.table.deleteError"), { id: loadingToast });
+        const reason = isServiceUnavailable(response.status) ? "errors.serviceUnavailable" : "transactions.table.deleteError";
+        toast.error(t(reason), { id: loadingToast });
       }
     } catch (error) {
       toast.error(t("transactions.table.networkError"), { id: loadingToast });

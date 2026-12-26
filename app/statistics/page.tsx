@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import StatisticsContent from "./StatisticsContent";
-import LoadError from "../components/LoadError";
+import LoadFailure from "../components/LoadFailure";
 import { fetchWithRetry, PAGE_DEADLINE_MS } from "@/lib/serverFetch";
 import { summaryQuery, toStatistics, type Filters } from "@/lib/summary";
 import { fetchTransactions, newestFirst } from "@/lib/transactions";
@@ -53,13 +55,15 @@ export default async function Page({ searchParams }: { searchParams: { [key: str
 
   if (result.ok) return <StatisticsContent data={result.data} />;
 
-  if (result.coldStart) {
-    return (
-      <div className="p-8 mt-10 text-center text-amber-700 bg-amber-50 max-w-2xl mx-auto rounded-xl font-medium border border-amber-200">
-        {t("statistics.coldStart")}
+  return (
+    <main className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 text-slate-900 dark:text-slate-100">
+      <div className="max-w-6xl mx-auto space-y-8">
+        <Link href="/" className="inline-flex items-center text-slate-500 hover:text-emerald-600 transition-colors group">
+          <ArrowLeft size={20} className="mr-2 group-hover:-translate-x-1 transition-transform" />
+          {t("statistics.backToDashboard")}
+        </Link>
+        <LoadFailure failure={result} />
       </div>
-    );
-  }
-
-  return <LoadError />;
+    </main>
+  );
 }

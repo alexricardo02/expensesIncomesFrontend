@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { redirect } from "next/navigation";
 import Home from "./page";
 
 const lineChart = vi.hoisted(() => vi.fn(() => null));
@@ -40,7 +41,7 @@ const page = (content: object[]) => ({ content, totalElements: content.length, t
 const incomes = Array.from({ length: 10 }, (_, i) => ({
   incomeId: i, amount: 1, currency: "USD", date: "2026-12-01", categoryName: `Income ${i}`,
 }));
-const expenses = [{ expenseId: 1, amount: 99, currency: "USD", date: "2026-12-10", categoryName: "Rent" }];
+const expenses = [{ id: 1, amount: 99, currency: "USD", date: "2026-12-10", categoryName: "Rent" }];
 
 const fetchMock = vi.fn();
 let responses: Record<string, () => Response>;
@@ -104,12 +105,32 @@ describe("dashboard", () => {
     expect(screen.getAllByText(/— dashboard\.kpis\.vsLastMonth/)).toHaveLength(2);
   });
 
-  it("does not show zeros as totals when the summary cannot be loaded", async () => {
-    responses["/summary"] = () => new Response(null, { status: 503 });
+  it.each(["/summary", "/incomes", "/expenses"])("shows the outage, not a balance of 0, when %s is unavailable", async (path) => {
+    responses[path] = () => new Response(null, { status: 503 });
 
     render(await Home());
 
+    expect(screen.getByText("unavailable.title")).toBeTruthy();
     expect(screen.queryByText("dashboard.kpis.totalBalance")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it.each(["/summary", "/incomes", "/expenses"])("shows an error, not empty data, when %s is rejected", async (path) => {
+    responses[path] = () => new Response(null, { status: 400 });
+
+    render(await Home());
+
+    expect(screen.getByRole("alert").textContent).toContain("errors.loadFailed");
+    expect(screen.queryByText("dashboard.kpis.totalBalance")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("sends the user to log in when the session was revoked", async () => {
+    responses["/summary"] = () => new Response(null, { status: 401 });
+
+    render(await Home());
+
+    expect(redirect).toHaveBeenCalledWith("/login");
   });
 });
 

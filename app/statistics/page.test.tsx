@@ -1,10 +1,12 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
+import { cleanup, render, screen } from "@testing-library/react";
 import Page from "./page";
 import StatisticsContent from "./StatisticsContent";
-import LoadError from "../components/LoadError";
 
 vi.mock("./StatisticsContent", () => ({ default: () => null }));
+vi.mock("@/lib/i18n/LanguageContext", () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name === "auth_token" ? { value: "token" } : undefined) }),
 }));
@@ -46,6 +48,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -115,9 +118,17 @@ describe("statistics page", () => {
   it("shows an error instead of a partial list when one page fails", async () => {
     responses["/api/incomes"] = incomePages(400);
 
-    const element = (await Page({ searchParams: {} })) as ReactElement;
+    render(await Page({ searchParams: {} }));
 
-    expect(element.type).toBe(LoadError);
+    expect(screen.getByRole("alert").textContent).toContain("errors.loadFailed");
+  });
+
+  it.each(["/api/summary", "/api/expenses", "/api/categories"])("shows the outage when %s is unavailable", async (path) => {
+    responses[path] = () => new Response(null, { status: 503 });
+
+    render(await Page({ searchParams: {} }));
+
+    expect(screen.getByText("unavailable.title")).toBeTruthy();
   });
 });
 

@@ -6,6 +6,20 @@ export const maxDuration = 60;
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
+// Long enough for most cold starts (30-60 s), and below maxDuration so that the
+// user gets our JSON answer and not the platform's timeout page.
+const BACKEND_TIMEOUT_MS = 50_000;
+
+// These statuses cannot carry a body: Response throws if it gets one, even an empty one.
+const NULL_BODY_STATUSES = [204, 205, 304];
+
+function serviceUnavailable() {
+  return NextResponse.json(
+    { status: 503, message: "Service temporarily unavailable" },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 async function proxy(request: NextRequest, path: string[]) {
   const targetUrl = `${BACKEND_URL}/${path.join("/")}${request.nextUrl.search}`;
   const token = request.cookies.get("auth_token")?.value;
@@ -35,9 +49,20 @@ async function proxy(request: NextRequest, path: string[]) {
     init.body = await request.arrayBuffer();
   }
 
-  const backendResponse = await fetch(targetUrl, init);
-
-  const buffer = await backendResponse.arrayBuffer();
+  let backendResponse: Response;
+  let buffer: ArrayBuffer;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), BACKEND_TIMEOUT_MS);
+  try {
+    backendResponse = await fetch(targetUrl, { ...init, signal: controller.signal });
+    buffer = await backendResponse.arrayBuffer();
+  } catch (error) {
+    // The details stay in the log; the user only learns that the service is unavailable.
+    console.error("Backend unreachable:", error);
+    return serviceUnavailable();
+  } finally {
+    clearTimeout(timeout);
+  }
 
   // WHY: Preserve the backend headers so binary downloads keep their original content type.
   const responseHeaders = new Headers(backendResponse.headers);
@@ -54,7 +79,7 @@ async function proxy(request: NextRequest, path: string[]) {
   }
 
   // WHY: Return the raw bytes unchanged so exported files are not corrupted.
-  return new NextResponse(buffer, {
+  return new NextResponse(NULL_BODY_STATUSES.includes(backendResponse.status) ? null : buffer, {
     status: backendResponse.status,
     headers: responseHeaders,
   });

@@ -4,6 +4,7 @@ import { Download, FileSpreadsheet, FileText, FileType } from "lucide-react";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
+import { isServiceUnavailable } from "@/lib/serviceError";
 
 export default function ExportMenu() {
     const [open, setOpen] = useState(false);
@@ -21,6 +22,10 @@ export default function ExportMenu() {
                 credentials: "include",
             });
 
+            if (isServiceUnavailable(res.status)) {
+                toast.error(t("errors.serviceUnavailable"), { id: toastId });
+                return;
+            }
             if (!res.ok) throw new Error("Export failed");
 
             const blob = await res.blob();

@@ -64,12 +64,13 @@ describe("edit transactions page", () => {
     expect(screen.getByRole("button", { name: /unavailable\.retry/ })).toBeTruthy();
   });
 
-  it("does not show a partial list when one page is unavailable", async () => {
+  it("shows the outage when one page is unavailable", async () => {
     failingPage = { page: 1, status: 503 };
 
     render(await EditTransactionsPage());
 
     expect(table).not.toHaveBeenCalled();
+    expect(screen.getByText("unavailable.title")).toBeTruthy();
   });
 
   it("only asks the backend for transactions", async () => {

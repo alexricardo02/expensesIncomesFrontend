@@ -7,6 +7,7 @@ import { ArrowLeft, Upload, CheckCircle2, AlertTriangle, AlertCircle } from "luc
 import toast, { Toaster } from "react-hot-toast";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { apiFetch } from "@/lib/apiFetch";
+import { errorMessage } from "@/lib/serviceError";
 
 type Row = Record<string, string>;
 type KindMode = "signed" | "separate";
@@ -195,8 +196,7 @@ export default function ImportPage() {
         });
         toast.success(`${t("import.importSuccess")} ${data.imported}`, { id: toastId });
       } else {
-        const err = await res.json().catch(() => null);
-        toast.error(err?.message || t("import.importFailed"), { id: toastId });
+        toast.error(await errorMessage(res, t, t("import.importFailed")), { id: toastId });
       }
     } catch {
       toast.error(t("import.connectionError"), { id: toastId });

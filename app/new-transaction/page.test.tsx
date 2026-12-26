@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import toast from "react-hot-toast";
 import NewTransactionPage from "./page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("@/lib/i18n/LanguageContext", () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
+// Like the real context, `t` is the same function on every render.
+vi.mock("@/lib/i18n/LanguageContext", () => {
+  const t = (key: string) => key;
+  return { useLanguage: () => ({ t }) };
+});
 
 const fetchMock = vi.fn();
 let postStatuses: number[] = [];
@@ -38,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  toast.remove(); // Toasts live outside React, so they would show up in the next test.
   vi.unstubAllGlobals();
 });
 
@@ -81,5 +87,17 @@ describe("new transaction Idempotency-Key", () => {
     expect(first).toBeTruthy();
     expect(second).toBeTruthy();
     expect(second).not.toBe(first);
+  });
+});
+
+describe("new transaction during an outage", () => {
+  it("shows the outage message and not the server's text", async () => {
+    postStatuses = [503];
+    render(<NewTransactionPage />);
+    await fillForm("12.5");
+
+    await submit(1);
+
+    expect(await screen.findByText(/errors\.serviceUnavailable/)).toBeTruthy();
   });
 });

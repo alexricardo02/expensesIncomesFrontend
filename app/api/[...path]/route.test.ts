@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { GET, POST } from "./route";
+import { DELETE, GET, POST, maxDuration } from "./route";
 
 const fetchMock = vi.fn();
 
@@ -73,5 +73,72 @@ describe("BFF proxy client identification", () => {
 
     expect(headers.has("x-client-ip")).toBe(false);
     expect(headers.has("x-proxy-secret")).toBe(false);
+  });
+});
+
+describe("BFF proxy when the backend fails", () => {
+  const get = () =>
+    GET(new NextRequest("http://app.test/api/categories"), { params: Promise.resolve({ path: ["categories"] }) });
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  async function expectGeneric503(response: Response) {
+    expect(response.status).toBe(503);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(await response.json()).toEqual({ status: 503, message: "Service temporarily unavailable" });
+  }
+
+  it("answers a JSON 503 without details when the backend cannot be reached", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("connect ECONNREFUSED 10.0.0.5:8080"));
+
+    await expectGeneric503(await get());
+  });
+
+  it("answers 503 when the connection breaks while reading the body", async () => {
+    const body = new ReadableStream({ start: (controller) => controller.error(new Error("socket hang up")) });
+    fetchMock.mockResolvedValueOnce(new Response(body));
+
+    await expectGeneric503(await get());
+  });
+
+  it("answers 503 before the function's own time limit when the backend hangs", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementationOnce(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        }),
+    );
+
+    const pending = get();
+    await vi.advanceTimersByTimeAsync((maxDuration - 5) * 1000);
+
+    await expectGeneric503(await pending);
+  });
+
+  it("passes on the backend's own 503 with its Retry-After", async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ message: "Service temporarily unavailable" }, { status: 503, headers: { "Retry-After": "30" } }),
+    );
+
+    const response = await get();
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("retry-after")).toBe("30");
+  });
+
+  it("passes on an empty 204, the answer to a successful delete", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    const request = new NextRequest("http://app.test/api/expenses/7", { method: "DELETE" });
+    const response = await DELETE(request, { params: Promise.resolve({ path: ["expenses", "7"] }) });
+
+    expect(response.status).toBe(204);
   });
 });

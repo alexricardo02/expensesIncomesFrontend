@@ -5,7 +5,7 @@ import Link from "next/link";
 import TransactionTable from "../components/TransactionTable";
 import { cookies } from "next/headers"
 import { idOf } from "@/lib/fetchAllPages";
-import LoadError from "../components/LoadError";
+import LoadFailure from "../components/LoadFailure";
 import { PAGE_DEADLINE_MS, type FetchFailure } from "@/lib/serverFetch";
 import { fetchTransactions, newestFirst } from "@/lib/transactions";
 import { redirect } from "next/navigation";
@@ -66,12 +66,8 @@ export default async function EditTransactionsPage() {
         <section className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden dark:bg-slate-900 dark:border-slate-800">
           {result.ok ? (
             <TransactionTable initialTransactions={result.transactions} />
-          ) : result.coldStart ? (
-            <div className="p-10 text-center text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 font-medium">
-              {t("statistics.coldStart")}
-            </div>
           ) : (
-            <LoadError />
+            <LoadFailure failure={result} />
           )}
         </section>
       </div>

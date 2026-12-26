@@ -11,6 +11,7 @@ export const translations = {
       retry: "Try again",
     },
     errors: {
+      serviceUnavailable: "The service is unavailable. Please try again in a few minutes.",
       loadFailed: "Your data could not be loaded. Please try again.",
     },
     common: {
@@ -64,7 +65,6 @@ export const translations = {
       addNote: "Add a note...",
       error: "Error",
       connectionError: "Connection error",
-      backendOffline: "Backend is offline or unreachable.",
       expiredSession: "Expired session. Please, try again.",
       required: "Required",
       invalidAmount: "Invalid amount. Please enter a positive number.",
@@ -78,8 +78,6 @@ export const translations = {
       welcome: "Welcome, {name}!",
       summary: " Here's today's summary",
       recentActivity: "Recent Activity",
-      coldStart:
-        "The server is waking up (Cold Start). Please reload the page in 20 seconds.",
       kpis: {
         totalBalance: "Total Balance",
         income: "Income",
@@ -186,7 +184,6 @@ export const translations = {
         deleteSuccess: "Deleted successfully!",
         deleteError: "Could not delete",
         deleteLoading: "Deleting...",
-        backendOffline: "Backend is offline or unreachable.",
         networkError: "Network error",
       },
     },
@@ -246,8 +243,6 @@ export const translations = {
       },
       emptyState: "No transactions found for this period",
       noData: "No data available or error loading stats.",
-      coldStart:
-        "The server is waking up. Please reload the page in 20 seconds.",
     },
     import: {
       backToDashboard: "Back to Dashboard",
@@ -378,6 +373,7 @@ export const translations = {
       retry: "Reintentar",
     },
     errors: {
+      serviceUnavailable: "El servicio no está disponible. Inténtalo de nuevo en unos minutos.",
       loadFailed: "No se pudieron cargar tus datos. Inténtalo de nuevo.",
     },
     common: {
@@ -431,7 +427,6 @@ export const translations = {
       addNote: "Agrega una nota...",
       error: "Error",
       connectionError: "Error de conexión",
-      backendOffline: "El backend está fuera de línea o no es alcanzable.",
       expiredSession: "La sesión expiró. Inténtalo de nuevo.",
       required: "Requerido",
       invalidAmount: "Monto inválido. Por favor ingresa un número positivo.",
@@ -445,8 +440,6 @@ export const translations = {
       welcome: "¡Bienvenido, {name}!",
       summary: " Aquí tienes el resumen de hoy",
       recentActivity: "Actividad reciente",
-      coldStart:
-        "El servidor se está despertando. Por favor, recarga la página en 20 segundos.",
       kpis: {
         totalBalance: "Saldo total",
         income: "Ingreso",
@@ -555,7 +548,6 @@ export const translations = {
         deleteSuccess: "¡Eliminado correctamente!",
         deleteError: "No se pudo eliminar",
         deleteLoading: "Eliminando...",
-        backendOffline: "El backend está fuera de línea o no es alcanzable.",
         networkError: "Error de red",
       },
     },
@@ -616,8 +608,6 @@ export const translations = {
       emptyState: "No hay transacciones para este período",
       noData:
         "No hay datos disponibles o se produjo un error al cargar las estadísticas.",
-      coldStart:
-        "El servidor se está despertando. Recarga la página en 20 segundos.",
     },
     import: {
       backToDashboard: "Volver al panel",
@@ -751,6 +741,7 @@ export const translations = {
       retry: "Erneut versuchen",
     },
     errors: {
+      serviceUnavailable: "Der Dienst ist nicht verfügbar. Bitte versuche es in ein paar Minuten erneut.",
       loadFailed: "Deine Daten konnten nicht geladen werden. Bitte versuche es erneut.",
     },
     common: {
@@ -804,7 +795,6 @@ export const translations = {
       addNote: "Notiz hinzufügen...",
       error: "Fehler",
       connectionError: "Verbindungsfehler",
-      backendOffline: "Das Backend ist offline oder nicht erreichbar.",
       expiredSession: "Die Sitzung ist abgelaufen. Bitte erneut versuchen.",
       required: "Erforderlich",
       invalidAmount: "Ungültiger Betrag. Bitte gib eine positive Zahl ein.",
@@ -818,8 +808,6 @@ export const translations = {
       welcome: "Willkommen, {name}!",
       summary: " Hier ist deine Zusammenfassung für heute",
       recentActivity: "Letzte Aktivität",
-      coldStart:
-        "Der Server wird gerade geweckt. Bitte lade die Seite in 20 Sekunden neu.",
       kpis: {
         totalBalance: "Gesamtsaldo",
         income: "Einnahme",
@@ -928,7 +916,6 @@ export const translations = {
         deleteSuccess: "Erfolgreich gelöscht!",
         deleteError: "Konnte nicht löschen",
         deleteLoading: "Wird gelöscht...",
-        backendOffline: "Das Backend ist offline oder nicht erreichbar.",
         networkError: "Netzwerkfehler",
       },
     },
@@ -988,8 +975,6 @@ export const translations = {
       },
       emptyState: "Keine Transaktionen für diesen Zeitraum gefunden",
       noData: "Keine Daten verfügbar oder Fehler beim Laden der Statistiken.",
-      coldStart:
-        "Der Server wird gerade geweckt. Bitte lade die Seite in 20 Sekunden neu.",
     },
     import: {
       backToDashboard: "Zurück zum Dashboard",

@@ -6,6 +6,7 @@ import Cookies from "js-cookie";
 import { Lock, User, AlertCircle, Eye, EyeOff, Info, Wallet } from "lucide-react";
 import LegalFooter from "../components/LegalFooter";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { errorMessage } from "@/lib/serviceError";
 
 
 export default function LoginPage() {
@@ -40,17 +41,18 @@ export default function LoginPage() {
         body: JSON.stringify({ username: cleanUsername, password: cleanPassword }),
       });
 
-      const data = await res.json();
-
       if (!res.ok) {
-        throw new Error(data.message || t("auth.login.errors.invalidCredentials"));
+        setError(await errorMessage(res, t, t("auth.login.errors.invalidCredentials")));
+        return;
       }
+
+      const data = await res.json();
 
       Cookies.set("user_profile", JSON.stringify(data), { expires: 7, path: '/' });
       
       router.push("/");
-    } catch (err: any) {
-      setError(err.message);
+    } catch {
+      setError(t("errors.serviceUnavailable"));
     } finally {
       setLoading(false);
     }

@@ -71,14 +71,14 @@ describe("fetchAllPages", () => {
   it.each([
     [400, false],
     [503, true],
-  ])("fails as a whole when one page answers %i, and stops asking for more", async (status, coldStart) => {
+  ])("fails as a whole when one page answers %i, and stops asking for more", async (status, unavailable) => {
     fetchMock.mockImplementation(async (url: string) =>
       pageOf(url) === 1 ? new Response(null, { status }) : serve(20_000)(url),
     );
 
     const result = await fetchAllPages(URL_WITH_FILTER);
 
-    expect(result).toMatchObject({ ok: false, coldStart });
+    expect(result).toMatchObject({ ok: false, unavailable });
     expect(result).not.toHaveProperty("items");
     expect(new Set(fetchMock.mock.calls.map(([url]) => pageOf(url))).size).toBeLessThan(20);
   });
@@ -88,13 +88,13 @@ describe("fetchAllPages", () => {
       Response.json({ content: rows(pageOf(url) * 999, 1000), totalElements: 2000, totalPages: 2 }),
     );
 
-    expect(await fetchAllPages(URL_WITH_FILTER)).toMatchObject({ ok: false, coldStart: false });
+    expect(await fetchAllPages(URL_WITH_FILTER)).toMatchObject({ ok: false, unavailable: false });
   });
 
   it("fails when the answer is not a page", async () => {
     fetchMock.mockImplementation(async () => Response.json({ message: "hello" }));
 
-    expect(await fetchAllPages(URL_WITH_FILTER)).toMatchObject({ ok: false, coldStart: false });
+    expect(await fetchAllPages(URL_WITH_FILTER)).toMatchObject({ ok: false, unavailable: false });
   });
 
   it("gives up when the caller's deadline passes, without retrying", async () => {
@@ -109,7 +109,7 @@ describe("fetchAllPages", () => {
     const pending = fetchAllPages(URL_WITH_FILTER, { signal: deadline.signal });
     deadline.abort();
 
-    expect(await pending).toMatchObject({ ok: false, coldStart: true });
+    expect(await pending).toMatchObject({ ok: false, unavailable: true });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

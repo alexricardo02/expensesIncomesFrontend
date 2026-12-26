@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, ArrowLeft, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { errorMessage } from "@/lib/serviceError";
 
 function ResetPasswordForm() {
   const [password, setPassword] = useState("");
@@ -38,13 +39,13 @@ function ResetPasswordForm() {
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        throw new Error(data?.message || "Could not reset password");
+        setError(await errorMessage(res, t, "Could not reset password"));
+        return;
       }
 
       router.push("/login");
-    } catch (err: any) {
-      setError(err.message);
+    } catch {
+      setError(t("errors.serviceUnavailable"));
     } finally {
       setLoading(false);
     }

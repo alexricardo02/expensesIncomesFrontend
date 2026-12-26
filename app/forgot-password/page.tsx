@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, ArrowLeft, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { errorMessage } from "@/lib/serviceError";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -26,13 +27,13 @@ export default function ForgotPasswordPage() {
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        throw new Error(data?.message || "Something went wrong");
+        setError(await errorMessage(res, t, "Something went wrong"));
+        return;
       }
 
       setSent(true);
-    } catch (err: any) {
-      setError(err.message);
+    } catch {
+      setError(t("errors.serviceUnavailable"));
     } finally {
       setLoading(false);
     }
